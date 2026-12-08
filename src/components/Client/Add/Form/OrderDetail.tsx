@@ -1,4 +1,4 @@
-import React, { ChangeEvent, memo, useCallback, useEffect, useMemo, useState } from 'react'
+import React, { ChangeEvent, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from "@/components/ui/button"
 import {
     Form,
@@ -40,6 +40,7 @@ import ShowMultipleFilesModal from '@/components/common/ShowMultipleFiles'
 import FileField from '@/components/common/FileField'
 import { useRouter } from 'next/navigation'
 import { toOptionalDate, purchasedDateError } from '@/lib/date-input'
+import { baseLicensesToAutoFill } from '@/lib/order-licenses'
 
 interface OrderProps {
     title?: string
@@ -100,6 +101,8 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
     const [showAmcStartChangeModal, setShowAmcStartChangeModal] = useState(false);
     const [amcStartChangeDate, setAmcStartChangeDate] = useState<Date>(new Date());
     const [showAmcStartLogsModal, setShowAmcStartLogsModal] = useState(false);
+    // Last "licenses with base price" number the product selection filled in (new orders only)
+    const lastAutoFilledBase = useRef<number | null>(null);
 
     const router = useRouter();
     const formId = React.useId();
@@ -1152,9 +1155,17 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
             }
         });
 
-        // if license is selected then add the license details
-        if (selectedProducts.some(product => product.does_have_license)) {
-            form.setValue("licenses_with_base_price", selectedProducts.find(product => product.does_have_license)?.default_number_of_licenses || 0)
+        // New orders only, and only while the count is untouched: the product list also
+        // fires for an existing order (it loads the saved products), which must keep its count
+        const baseLicenses = baseLicensesToAutoFill({
+            isExistingOrder: !!defaultValue?._id,
+            current: form.getValues("licenses_with_base_price"),
+            lastAutoFilled: lastAutoFilledBase.current,
+            selected: selectedProducts,
+        });
+        if (baseLicenses !== null) {
+            form.setValue("licenses_with_base_price", baseLicenses);
+            lastAutoFilledBase.current = baseLicenses;
         }
     }
 
@@ -1562,7 +1573,7 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
                             </div>
                         </CardContent>
                     </Card>
-                    {getSelectedProducts().some(product => product.does_have_license) && (
+                    {(getSelectedProducts().some(product => product.does_have_license) || Number(form.watch("licenses_with_base_price")) > 0) && (
                         <Card>
                             <CardContent className='p-6'>
                                 <div className="">
