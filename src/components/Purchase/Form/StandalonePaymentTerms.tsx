@@ -1,15 +1,15 @@
 "use client"
 
 import React, { useEffect } from "react"
-import Link from "next/link"
 import { useFieldArray, UseFormReturn } from "react-hook-form"
-import { File, Plus, Trash2 } from "lucide-react"
+import { Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import DatePicker from "@/components/ui/datepicker"
 import { FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useFileUpload } from "@/hooks/useFileUpload"
+import FileField from "@/components/common/FileField"
 import { cn, formatCurrency } from "@/lib/utils"
 import { formatPaymentStatus, PAYMENT_STATUS_ENUM } from "@/types/order"
 
@@ -118,7 +118,7 @@ interface IProps {
 
 /** "Payment Terms" section for license / customization forms (field: payment_terms). */
 const StandalonePaymentTerms: React.FC<IProps> = ({ form, baseAmount, disabled, onInvoiceNumberChange }) => {
-  const { uploadFile, getFileUrl, getFileNameFromUrl } = useFileUpload()
+  const { uploadFile } = useFileUpload()
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "payment_terms" })
   const terms: IStandaloneTermInput[] = form.watch("payment_terms") || []
   const totalPct = terms.reduce((s, t) => s + (Number(t.percentage_from_base_cost) || 0), 0)
@@ -284,27 +284,12 @@ const StandalonePaymentTerms: React.FC<IProps> = ({ form, baseAmount, disabled, 
                 <FormItem>
                   <FormLabel className="text-sm text-gray-500">Invoice Document</FormLabel>
                   <FormControl>
-                    <div className="flex items-center gap-2">
-                      {!disabled && (
-                        <Input
-                          type="file"
-                          className="bg-white"
-                          onChange={async (e) => {
-                            const fileObj = e.target.files?.[0]
-                            if (fileObj) field.onChange((await uploadFile(fileObj)) as string)
-                          }}
-                        />
-                      )}
-                      {field.value ? (
-                        <Link href={getFileUrl(field.value as string)} target="_blank" passHref title={getFileNameFromUrl(field.value as string)}>
-                          <Button type="button" variant={disabled ? "default" : "outline"} size="sm" className="gap-1">
-                            <File className="h-3.5 w-3.5" /> View
-                          </Button>
-                        </Link>
-                      ) : (
-                        disabled && <span className="text-sm text-gray-400">No document</span>
-                      )}
-                    </div>
+                    <FileField
+                      value={field.value as string}
+                      disabled={disabled}
+                      onUpload={uploadFile}
+                      onChange={field.onChange}
+                    />
                   </FormControl>
                 </FormItem>
               )}

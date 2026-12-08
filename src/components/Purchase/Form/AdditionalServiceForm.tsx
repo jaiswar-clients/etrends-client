@@ -3,7 +3,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input'
 import Typography from '@/components/ui/Typography'
 import { useGetPurchasedProductsByClientQuery } from '@/redux/api/client'
-import { CircleCheck, CircleX, File, Pencil } from 'lucide-react'
+import { CircleCheck, CircleX, Pencil } from 'lucide-react'
 import React, { HTMLInputTypeAttribute, useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import {
@@ -17,8 +17,7 @@ import { useFileUpload } from '@/hooks/useFileUpload'
 import DatePicker from '@/components/ui/datepicker'
 import { toast } from '@/hooks/use-toast'
 import { IAdditionalServiceObject, PAYMENT_STATUS_ENUM } from '@/types/order'
-import Link from 'next/link'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import FileField from '@/components/common/FileField'
 import { AmountInput } from '@/components/ui/AmountInput'
 import { formatCurrency } from '@/lib/utils'
 import { Card, CardContent } from '@/components/ui/card'
@@ -59,7 +58,7 @@ export interface IAdditionalServiceInputs {
 
 const AdditionalServiceForm: React.FC<IAdditionalServiceProps> = ({ clientId, label, handler, isLoading, defaultValue, disable, onPurchaseOrderNumberChange, onInvoiceNumberChange, onProductChange }) => {
     const { data: productsList } = useGetPurchasedProductsByClientQuery(clientId)
-    const { uploadFile, getFileNameFromUrl, getFileUrl } = useFileUpload()
+    const { uploadFile } = useFileUpload()
     const [disableInput, setDisableInput] = useState(disable)
     const [isPercentage, setIsPercentage] = useState(true)
 
@@ -98,30 +97,6 @@ const AdditionalServiceForm: React.FC<IAdditionalServiceProps> = ({ clientId, la
     }, [disable])
 
     const renderFormField = (name: keyof IAdditionalServiceInputs | 'date.start' | 'date.end', label: string, placeholder: string, type: HTMLInputTypeAttribute = "text") => {
-        const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-            const file = e.target.files?.[0];
-            if (file) {
-                const filename = await uploadFile(file);
-                form.setValue(name as keyof IAdditionalServiceInputs, filename);
-            }
-        };
-
-        const renderFilePreview = (field: any) => {
-            if (!field.value) return null;
-            return (
-                <div className="flex items-center gap-2">
-                    <Link href={getFileUrl(field.value)} target='_blank' passHref>
-                        <Button variant={disableInput ? 'default' : 'outline'} type='button' className={!disableInput ? 'rounded-full w-8 h-8 ml-2 absolute -top-3 -right-10' : ''}>
-                            {disableInput ? 'View' : <File className='w-1' />}
-                        </Button>
-                    </Link>
-                    {disableInput && (
-                        <span className='text-sm text-gray-500'>{getFileNameFromUrl(field.value)}</span>
-                    )}
-                </div>
-            )
-        };
-
         return (
             <FormField
                 control={form.control}
@@ -131,26 +106,22 @@ const AdditionalServiceForm: React.FC<IAdditionalServiceProps> = ({ clientId, la
                         {label && (
                             <FormLabel className='text-gray-500 relative block w-fit'>
                                 {label}
-                                {(type === "file" && field.value && !disableInput) && (
-                                    <TooltipProvider>
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                {renderFilePreview(field)}
-                                            </TooltipTrigger>
-                                            <TooltipContent>{getFileNameFromUrl(field.value) || 'View File'}</TooltipContent>
-                                        </Tooltip>
-                                    </TooltipProvider>
-                                )}
                             </FormLabel>
                         )}
                         <FormControl>
-                            {(type === "file" && field.value && disableInput) ? (
-                                renderFilePreview(field)
+                            {type === "file" ? (
+                                <FileField
+                                    value={field.value as string}
+                                    disabled={disableInput}
+                                    onUpload={uploadFile}
+                                    onChange={field.onChange}
+                                    placeholder={placeholder}
+                                />
                             ) : (
                                 <Input
                                     type={type}
                                     {...field}
-                                    onChange={type === 'file' ? handleFileChange : (e) => {
+                                    onChange={(e) => {
                                         field.onChange(e);
                                         if (name === 'purchase_order_number') {
                                             onPurchaseOrderNumberChange?.(e.target.value);
@@ -165,7 +136,7 @@ const AdditionalServiceForm: React.FC<IAdditionalServiceProps> = ({ clientId, la
                                             form.setValue('amc_rate', { percentage: amcRate?.percentage || 0, amount: newAmount })
                                         }
                                     }}
-                                    value={type === 'file' ? undefined : field.value ?? ''}
+                                    value={field.value ?? ''}
                                     disabled={disableInput}
                                     className='bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none'
                                     placeholder={placeholder}

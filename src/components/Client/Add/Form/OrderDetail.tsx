@@ -23,18 +23,12 @@ import ProductDropdown from '@/components/common/ProductDropdown'
 import { AmountInput } from '@/components/ui/AmountInput'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import DatePicker from '@/components/ui/datepicker'
-import { CircleCheck, CirclePlus, CircleX, Edit, File, IndianRupee, Trash2, Wrench, X, History, Clock, Ban } from 'lucide-react'
+import { CircleCheck, CirclePlus, CircleX, Edit, IndianRupee, Trash2, Wrench, X, History, Clock, Ban } from 'lucide-react'
 import { Separator } from '@radix-ui/react-separator'
 import { useToast } from '@/hooks/use-toast'
 import { IPaymentTerm, LicenseDetails, OrderDetailInputs, formatPaymentStatus } from '@/types/order'
 import { useAppSelector } from '@/redux/hook'
 import { IOrderObject, PAYMENT_STATUS_ENUM, useDeleteOrderByIdMutation, useCancelOrderMutation } from '@/redux/api/order'
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from "@/components/ui/tooltip"
 import Link from 'next/link'
 import { IProduct } from '@/types/product'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -43,6 +37,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import { formatCurrency } from '@/lib/utils'
 import ShowMultipleFilesModal from '@/components/common/ShowMultipleFiles'
+import FileField from '@/components/common/FileField'
 import { useRouter } from 'next/navigation'
 
 interface OrderProps {
@@ -107,7 +102,7 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
 
     const router = useRouter();
     const formId = React.useId();
-    const { uploadFile, getFileNameFromUrl, getFileUrl } = useFileUpload()
+    const { uploadFile, getFileNameFromUrl } = useFileUpload()
     const { toast } = useToast()
     const { products } = useAppSelector(state => state.user)
     const { user } = useAppSelector(state => state.user)
@@ -368,26 +363,6 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
         form.watch("training_and_implementation_cost")
     ]);
 
-    const getSignedUrl = async (file: File, field: keyof OrderDetailInputs) => {
-        try {
-            const filename = await uploadFile(file);
-            form.setValue(field, filename as string)
-
-            toast({
-                variant: "success",
-                title: "File Upload Successful",
-                description: `The file ${file.name} has been uploaded successfully.`,
-            })
-        } catch (error) {
-            console.log(error)
-            toast({
-                variant: "destructive",
-                title: "File Upload Failed",
-                description: `The file ${file.name} could not be uploaded. Please try again.`,
-            });
-        }
-    }
-
     const renderFormField = (
         name: RenderFormFieldNameType,
         label: string | null,
@@ -459,30 +434,6 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
             }
         };
 
-        const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>, field: any) => {
-            const file = e.target.files?.[0];
-            if (file) {
-                field.onChange(e);
-                await getSignedUrl(file, name as keyof OrderDetailInputs);
-            }
-        };
-
-        const renderFilePreview = (field: any) => (
-            <div className="flex items-center gap-2">
-                <Link href={getFileUrl(field.value as string)} target='_blank' passHref>
-                    <Button variant={disableInput ? 'default' : 'outline'} type='button' className={!disableInput ? 'rounded-full w-8 h-8 ml-2 absolute -top-3 -right-10' : ''}>
-                        {disableInput ? 'View' : <File className='w-1' />}
-                    </Button>
-                </Link>
-                {
-                    disableInput && (
-                        <span className='text-sm text-gray-500'>{getFileNameFromUrl(field.value as string)}</span>
-                    )
-                }
-            </div>
-        )
-
-
         return (
             <FormField
                 control={form.control}
@@ -497,34 +448,30 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
                                         <span className='text-xs text-gray-400 ml-1'>Optional</span>
                                     )
                                 }
-                                {(type === "file" && field.value && !disableInput) ? (
-                                    <TooltipProvider>
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                {renderFilePreview(field)}
-                                            </TooltipTrigger>
-                                            <TooltipContent>View File</TooltipContent>
-                                        </Tooltip>
-                                    </TooltipProvider>
-                                ) : null}
                             </FormLabel>
                         )}
 
-                        {(type === "file" && field.value && disableInput) ? (
-                            renderFilePreview(field)
-                        ) : (
-                            <FormControl>
+                        <FormControl>
+                            {type === "file" ? (
+                                <FileField
+                                    value={field.value as string}
+                                    disabled={disableInput}
+                                    onUpload={uploadFile}
+                                    onChange={field.onChange}
+                                    placeholder={placeholder}
+                                />
+                            ) : (
                                 <Input
                                     className='bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none'
                                     placeholder={placeholder}
                                     disabled={disableInput}
                                     type={type}
                                     {...field}
-                                    value={(type === 'number' && field.value === 0) ? '' : (type === 'file' ? undefined : field.value as string)}
-                                    onChange={(e) => type === 'file' ? handleFileChange(e, field) : handleInputChange(e, field)}
+                                    value={(type === 'number' && field.value === 0) ? '' : field.value as string}
+                                    onChange={(e) => handleInputChange(e, field)}
                                 />
-                            </FormControl>
-                        )}
+                            )}
+                        </FormControl>
                         <FormMessage />
                     </FormItem>
                 )}

@@ -10,7 +10,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { CircleCheck, CircleX, File, Trash } from "lucide-react";
+import { CircleCheck, CircleX, Trash } from "lucide-react";
 import {
   PAYMENT_STATUS_ENUM,
   useUpdateAMCPaymentByIdMutation,
@@ -29,7 +29,7 @@ import {
 import { useForm } from "react-hook-form";
 import { toast } from "@/hooks/use-toast";
 import { useFileUpload } from "@/hooks/useFileUpload";
-import Link from "next/link";
+import FileField from "@/components/common/FileField";
 import {
   Dialog,
   DialogContent,
@@ -49,7 +49,7 @@ interface IProps {
 type IPaymentForm = IAMCPayment;
 
 const AMCPayment = ({ payment, amcId, onClose }: IProps) => {
-  const { uploadFile, getFileNameFromUrl, getFileUrl } = useFileUpload();
+  const { uploadFile } = useFileUpload();
   const [updateAMCPayment, { isLoading }] = useUpdateAMCPaymentByIdMutation();
   const [deleteAMCPayment, { isLoading: isDeleting }] =
     useDeleteAMCPaymentByIdMutation();
@@ -199,28 +199,6 @@ const AMCPayment = ({ payment, amcId, onClose }: IProps) => {
     placeholder: string,
     type: "text" | "file" | "number" = "text",
   ) => {
-    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (file) {
-        const filename = await uploadFile(file);
-        form.setValue(name, filename as string, { shouldDirty: true });
-      }
-    };
-
-    const renderFilePreview = (field: any) => (
-      <div className="flex items-center gap-2">
-        <Link href={getFileUrl(field.value as string)} target="_blank" passHref>
-          <Button variant="outline" type="button">
-            <File className="w-4 h-4 mr-2" />
-            View File
-          </Button>
-        </Link>
-        <span className="text-sm text-gray-500">
-          {getFileNameFromUrl(field.value as string)}
-        </span>
-      </div>
-    );
-
     return (
       <FormField
         control={form.control}
@@ -230,15 +208,12 @@ const AMCPayment = ({ payment, amcId, onClose }: IProps) => {
             <FormLabel className="text-gray-500">{label}</FormLabel>
             <FormControl>
               {type === "file" ? (
-                <div className="space-y-2">
-                  {field.value && renderFilePreview(field)}
-                  <Input
-                    type={type}
-                    onChange={handleFileChange}
-                    className="bg-white"
-                    placeholder={placeholder}
-                  />
-                </div>
+                <FileField
+                  value={field.value as string}
+                  onUpload={uploadFile}
+                  onChange={(key) => form.setValue(name, key, { shouldDirty: true })}
+                  placeholder={placeholder}
+                />
               ) : (
                 <Input
                   type={type}
@@ -423,37 +398,11 @@ const AMCPayment = ({ payment, amcId, onClose }: IProps) => {
                     Invoice Document
                   </FormLabel>
                   <FormControl>
-                    <div className="space-y-2">
-                      {field.value && (
-                        <div className="flex items-center gap-2">
-                          <Link
-                            href={getFileUrl(field.value as string)}
-                            target="_blank"
-                            passHref
-                          >
-                            <Button variant="outline" type="button">
-                              <File className="w-4 h-4 mr-2" />
-                              View File
-                            </Button>
-                          </Link>
-                          <span className="text-sm text-gray-500">
-                            {getFileNameFromUrl(field.value as string)}
-                          </span>
-                        </div>
-                      )}
-                      <Input
-                        type="file"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            const filename = await uploadFile(file);
-                            field.onChange(filename);
-                          }
-                        }}
-                        className="bg-white"
-                        placeholder="Upload Invoice Document"
-                      />
-                    </div>
+                    <FileField
+                      value={field.value as string}
+                      onUpload={uploadFile}
+                      onChange={(key) => form.setValue("invoice_document", key, { shouldDirty: true })}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
