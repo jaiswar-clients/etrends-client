@@ -716,8 +716,16 @@ const AmcForm: React.FC<{
                     });
                     return;
                   }
-                  await getAMCPaymentReviewApi(orderId).unwrap();
-                  setShowPaymentReview(true);
+                  try {
+                    await getAMCPaymentReviewApi(orderId).unwrap();
+                    setShowPaymentReview(true);
+                  } catch (error: any) {
+                    toast({
+                      variant: "destructive",
+                      title: "Could not prepare AMC payments",
+                      description: error?.data?.message || "Please try again",
+                    });
+                  }
                 }}
                 loading={{
                   isLoading: isGetAMCPaymentReviewLoading,

@@ -212,7 +212,8 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
         agreements: defaultValue.agreements,
         cost_per_license: defaultValue.cost_per_license || 0,
         licenses_with_base_price: defaultValue.licenses_with_base_price || 0,
-        amc_start_date: new Date(defaultValue.amc_start_date),
+        // No AMC start date stays empty: new Date(null) would be 1 Jan 1970
+        amc_start_date: defaultValue.amc_start_date ? new Date(defaultValue.amc_start_date) : undefined,
         other_documents: defaultValue?.other_documents || [],
         purchase_order_document: defaultValue.purchase_order_document || "",
         purchased_date: new Date(defaultValue.purchased_date || new Date()),
