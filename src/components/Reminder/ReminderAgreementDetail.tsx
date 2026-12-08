@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Calendar, AlertTriangle } from 'lucide-react'
 import Link from "next/link"
 import { SendEmailButton } from "./ReminderAMCDetail"
+import { getFileUrl } from "@/lib/file-url"
 
 interface Contact {
     name: string
@@ -83,7 +84,7 @@ export default function AgreementExpiryDetails({
                     </div>
                     <div className="space-y-2">
                         <h3 className="text-sm font-medium text-muted-foreground">Agreement Document</h3>
-                        <Link passHref href={document} target="_blank" rel="noopener noreferrer">
+                        <Link passHref href={getFileUrl(document)} target="_blank" rel="noopener noreferrer">
                             <Button>View</Button>
                         </Link>
                     </div>
