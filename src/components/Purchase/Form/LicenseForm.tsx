@@ -21,6 +21,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import FileField from '@/components/common/FileField'
 import { formatCurrency } from '@/lib/utils'
 import { AmountInput } from '@/components/ui/AmountInput'
+import { toOptionalDate } from '@/lib/date-input'
 import StandalonePaymentTerms, { IStandaloneTermInput, normalizeTermsForApi, termsFromItem, validateStandaloneTerms } from './StandalonePaymentTerms'
 
 interface ILicenseProps {
@@ -38,7 +39,7 @@ export interface ILicenseInputs {
     cost_per_license: number;
     total_license: number;
     product_id: string;
-    purchase_date: Date;
+    purchase_date?: Date;
     purchase_order_document: string;
     purchase_order_number: string;
     payment_receive_date?: Date;
@@ -85,7 +86,7 @@ const LicenseForm: React.FC<ILicenseProps> = ({ clientId, handler, isLoading, la
             form.setValue('cost_per_license', defaultValue.rate.amount)
             form.setValue('total_license', defaultValue.total_license)
             form.setValue('product_id', defaultValue.product_id)
-            form.setValue('purchase_date', defaultValue.purchase_date ? new Date(defaultValue.purchase_date) : new Date())
+            form.setValue('purchase_date', toOptionalDate(defaultValue.purchase_date))
             form.setValue('purchase_order_document', defaultValue.purchase_order_document)
             form.setValue('purchase_order_number', defaultValue.purchase_order_number)
             form.setValue('invoice_document', defaultValue.invoice_document)

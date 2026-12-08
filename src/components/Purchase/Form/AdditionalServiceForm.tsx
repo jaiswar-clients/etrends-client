@@ -21,6 +21,7 @@ import FileField from '@/components/common/FileField'
 import { AmountInput } from '@/components/ui/AmountInput'
 import { formatCurrency } from '@/lib/utils'
 import { Card, CardContent } from '@/components/ui/card'
+import { toOptionalDate } from '@/lib/date-input'
 
 interface IAdditionalServiceProps {
     clientId: string
@@ -49,7 +50,7 @@ export interface IAdditionalServiceInputs {
     service_document?: string;
     invoice_document?: string;
     invoice_number: string;
-    invoice_date: Date;
+    invoice_date?: Date;
     amc_rate?: {
         percentage: number;
         amount: number;
@@ -75,7 +76,7 @@ const AdditionalServiceForm: React.FC<IAdditionalServiceProps> = ({ clientId, la
         service_document: defaultValue?.service_document ?? '',
         invoice_document: defaultValue?.invoice_document ?? '',
         invoice_number: defaultValue?.invoice_number ?? '',
-        invoice_date: defaultValue?.invoice_date ? new Date(defaultValue.invoice_date) : new Date(),
+        invoice_date: toOptionalDate(defaultValue?.invoice_date),
         payment_status: defaultValue?.payment_status ?? PAYMENT_STATUS_ENUM.TO_BE_CREATED,
         payment_receive_date: defaultValue?.payment_receive_date ? new Date(defaultValue.payment_receive_date) : undefined,
         amc_rate: defaultValue?.amc_rate || { percentage: 0, amount: 0 }
