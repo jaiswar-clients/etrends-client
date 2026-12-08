@@ -15,6 +15,7 @@ import {
     financialYearStart,
     getCurrentFinancialYearRange,
     getFinancialYearRange,
+    initialClientDateFilter,
 } from '@/lib/financial-year'
 
 const Client = () => {
@@ -58,29 +59,15 @@ const Client = () => {
         const initialParentCompanyFilter = searchParams?.get('parentCompany')
         const initialParentCompanyIdFilter = searchParams?.get('parentCompanyId')
         const initialHasOrdersFilter = searchParams?.get('hasOrders') === 'true'
-        const initialFY = searchParams?.get('fy')
-        const initialStartDate = searchParams?.get('startDate')
-        const initialEndDate = searchParams?.get('endDate')
         const urlPage = searchParams?.get('page')
         const urlPageSize = searchParams?.get('pageSize')
         const initialStatuses = searchParams?.get('statuses')
-        const initialAllYears = searchParams?.get('allYears') === '1'
-
-        let fy = initialFY || undefined
-        let startDate = initialStartDate || undefined
-        let endDate = initialEndDate || undefined
-
-        if (!fy && !startDate && !endDate && !initialAllYears) {
-            // Default to the current financial year, like Purchases
-            const current = getCurrentFinancialYearRange()
-            fy = current.id
-            startDate = current.startDate
-            endDate = current.endDate
-        } else if (fy && !startDate && !endDate) {
-            const range = getFinancialYearRange(financialYearStart(fy))
-            startDate = range.startDate
-            endDate = range.endDate
-        }
+        const { fy, startDate, endDate, allYears } = initialClientDateFilter({
+            fy: searchParams?.get('fy'),
+            startDate: searchParams?.get('startDate'),
+            endDate: searchParams?.get('endDate'),
+            allYears: searchParams?.get('allYears'),
+        })
 
         return {
             client: initialClientFilter || undefined,
@@ -94,7 +81,7 @@ const Client = () => {
             fy,
             startDate,
             endDate,
-            allYears: initialAllYears,
+            allYears,
             page: urlPage ? parseInt(urlPage) : 1,
             pageSize: urlPageSize ? parseInt(urlPageSize) : 10,
             statuses: initialStatuses
@@ -102,6 +89,10 @@ const Client = () => {
                 : ['active'] as ('active' | 'inactive')[]
         }
     })
+
+    // The FY's start year for the API; only sent when the FY id parses
+    const fyStartYear = financialYearStart(queryArgs.fy)
+    const financialYear = fyStartYear === undefined ? undefined : String(fyStartYear)
 
     // Prepare filters for API query
     const { data, isSuccess, refetch, isFetching } = useGetClientsQuery({
@@ -116,7 +107,7 @@ const Client = () => {
         endDate: queryArgs.fy ? undefined : queryArgs.endDate,
         has_orders: queryArgs.hasOrders ? 'true' : undefined,
         status: queryArgs.statuses?.join(','),
-        financial_year: queryArgs.fy ? queryArgs.fy.replace('FY', '').split('-')[0] : undefined,
+        financial_year: financialYear,
     })
 
     // Fetch stats (without status filter)
@@ -128,7 +119,7 @@ const Client = () => {
         startDate: queryArgs.fy ? undefined : queryArgs.startDate,
         endDate: queryArgs.fy ? undefined : queryArgs.endDate,
         has_orders: queryArgs.hasOrders ? 'true' : undefined,
-        financial_year: queryArgs.fy ? queryArgs.fy.replace('FY', '').split('-')[0] : undefined,
+        financial_year: financialYear,
     })
 
     // Effect to update URL when filters change
@@ -173,7 +164,9 @@ const Client = () => {
                 // "All Years" (or "Custom Date Range", which picks its dates next)
                 return { ...prev, fy: undefined, startDate: undefined, endDate: undefined, allYears: true, page: 1 }
             }
-            const range = getFinancialYearRange(financialYearStart(fy))
+            const startYear = financialYearStart(fy)
+            if (startYear === undefined) return prev
+            const range = getFinancialYearRange(startYear)
             return { ...prev, fy, startDate: range.startDate, endDate: range.endDate, allYears: false, page: 1 }
         })
     }
@@ -240,10 +233,11 @@ const Client = () => {
             if (queryArgs.productIds?.length) {
                 params.append("product_id", queryArgs.productIds.join(','))
             }
-            if (queryArgs.startDate) {
+            // an FY filter replaces the dates, like the list and stats calls
+            if (!queryArgs.fy && queryArgs.startDate) {
                 params.append("startDate", queryArgs.startDate)
             }
-            if (queryArgs.endDate) {
+            if (!queryArgs.fy && queryArgs.endDate) {
                 params.append("endDate", queryArgs.endDate)
             }
             if (queryArgs.hasOrders) {
@@ -252,8 +246,8 @@ const Client = () => {
             if (queryArgs.statuses?.length) {
                 params.append("status", queryArgs.statuses.join(','))
             }
-            if (queryArgs.fy) {
-                params.append("financial_year", queryArgs.fy.replace('FY', '').split('-')[0])
+            if (financialYear) {
+                params.append("financial_year", financialYear)
             }
 
             const exportUrl = `${process.env.NEXT_PUBLIC_API_URL}/clients/export?${params.toString()}`
