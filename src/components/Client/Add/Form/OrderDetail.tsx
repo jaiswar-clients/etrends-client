@@ -1475,7 +1475,7 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
                                                             setIsPercentage({ ...isPercentage, amc_rate: true })
                                                         } else {
                                                             const amount = parseFloat(value.toString()) || 0;
-                                                            const calculatedPercentage = percentageFromAmount(amount, baseCost);
+                                                            const calculatedPercentage = baseCost > 0 ? (amount / baseCost) * 100 : 0;
                                                             field.onChange({
                                                                 percentage: calculatedPercentage,
                                                                 amount: value
