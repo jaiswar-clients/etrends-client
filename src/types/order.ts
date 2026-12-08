@@ -276,7 +276,7 @@ export interface OrderDetailInputs {
   }[];
   purchase_order_document?: string;
   purchase_order_number?: string;
-  purchased_date: Date;
+  purchased_date?: Date;
   training_and_implementation_cost?: number;
   amc_rate_change_frequency_in_years?: number;
   base_cost_seperation?: {

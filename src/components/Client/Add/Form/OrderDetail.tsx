@@ -39,6 +39,7 @@ import { formatCurrency } from '@/lib/utils'
 import ShowMultipleFilesModal from '@/components/common/ShowMultipleFiles'
 import FileField from '@/components/common/FileField'
 import { useRouter } from 'next/navigation'
+import { toOptionalDate, purchasedDateError } from '@/lib/date-input'
 
 interface OrderProps {
     title?: string
@@ -191,7 +192,8 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
         invoice_document: "",
         total_license: 0,
         licenses_with_base_price: 0,
-        purchased_date: new Date(),
+        // Empty until the user picks it: a date nobody entered must not be stored
+        purchased_date: undefined,
         amc_rate_history: [],
         status_logs: [],
         amc_start_logs: []
@@ -211,7 +213,7 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
         amc_start_date: defaultValue.amc_start_date ? new Date(defaultValue.amc_start_date) : undefined,
         other_documents: defaultValue?.other_documents || [],
         purchase_order_document: defaultValue.purchase_order_document || "",
-        purchased_date: new Date(defaultValue.purchased_date || new Date()),
+        purchased_date: toOptionalDate(defaultValue.purchased_date),
         amc_rate_history: defaultValue.amc_rate_history || [],
         amc_rate_change_frequency_in_years: defaultValue.amc_rate_change_frequency_in_years || 0,
         status_logs: defaultValue.status_logs || [],
@@ -486,6 +488,16 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
                 variant: "destructive",
                 title: "Validation Error",
                 description: "Please select at least one product"
+            });
+            return;
+        }
+
+        const purchasedDateIssue = purchasedDateError(!defaultValue?._id, data.purchased_date);
+        if (purchasedDateIssue) {
+            toast({
+                variant: "destructive",
+                title: "Validation Error",
+                description: purchasedDateIssue
             });
             return;
         }
@@ -1539,7 +1551,7 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
                                     name="purchased_date"
                                     render={({ field }) => (
                                         <FormItem className='w-full relative'>
-                                            <FormLabel className='text-gray-500'>Order Purchased Date</FormLabel>
+                                            <FormLabel className='text-gray-500'>Order Purchased Date{!defaultValue?._id && <span className="text-red-500"> *</span>}</FormLabel>
                                             <FormControl>
                                                 <DatePicker date={field.value} onDateChange={field.onChange} disabled={disableInput} />
                                             </FormControl>
