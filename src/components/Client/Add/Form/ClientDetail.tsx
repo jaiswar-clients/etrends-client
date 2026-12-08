@@ -47,7 +47,8 @@ enum AMC_FREQUENCY {
 }
 
 interface IProps {
-  handler: (data: ClientDetailsInputs) => Promise<string>;
+  // Resolves to the saved id, or undefined when the save failed.
+  handler: (data: ClientDetailsInputs) => Promise<string | undefined>;
   disable?: boolean;
   defaultValue?: IClientDataObject;
   disableAccordion?: boolean;
@@ -156,6 +157,7 @@ const ClientDetail: React.FC<IProps> = ({
       setIsLoading(false);
     } catch (error) {
       console.error("Error submitting form:", error);
+      setIsLoading(false);
     }
   };
 
@@ -582,7 +584,7 @@ const ClientDetail: React.FC<IProps> = ({
           <div className="flex justify-end">
             <Button
               type="submit"
-              disabled={disableInput}
+              disabled={disableInput || isLoading}
               loading={{ isLoading, loader: "tailspin" }}
               className="w-full md:w-36 "
             >

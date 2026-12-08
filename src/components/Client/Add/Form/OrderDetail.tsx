@@ -1323,19 +1323,21 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
                     <span>Show AMC</span>
                 </Button>
             </Link>
-            <Button type='button' className={`w-36 justify-between ${!disableInput ? "bg-destructive hover:bg-destructive" : ""}`} onClick={() => setDisableInput(prev => !prev)}>
-                {disableInput ? (
-                    <>
-                        <Edit />
-                        <span>Start Editing</span>
-                    </>
-                ) : (
-                    <>
-                        <CircleX />
-                        <span>Close Editing</span>
-                    </>
-                )}
-            </Button>
+            {!defaultValue?.cancelled_at && (
+                <Button type='button' className={`w-36 justify-between ${!disableInput ? "bg-destructive hover:bg-destructive" : ""}`} onClick={() => setDisableInput(prev => !prev)}>
+                    {disableInput ? (
+                        <>
+                            <Edit />
+                            <span>Start Editing</span>
+                        </>
+                    ) : (
+                        <>
+                            <CircleX />
+                            <span>Close Editing</span>
+                        </>
+                    )}
+                </Button>
+            )}
             {!defaultValue?.cancelled_at && (
                 <Button
                     type='button'
