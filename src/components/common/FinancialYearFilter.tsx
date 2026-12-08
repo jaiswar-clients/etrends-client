@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CustomDateRangePicker } from './DateRangePicker';
+import { generateFinancialYears } from '@/lib/financial-year';
 
 export const getCurrentFinancialYearId = (): string => {
     const now = new Date();
@@ -17,20 +18,8 @@ export const getCurrentFinancialYearId = (): string => {
     return `FY${startYear}-${startYear + 1}`;
 };
 
-// Generate financial years from 2000 to current year + 10
-export const generateFinancialYears = () => {
-    const currentYear = new Date().getFullYear();
-    const years = [];
-    for (let year = 2000; year <= currentYear + 10; year++) {
-        years.push({
-            id: `FY${year}-${year + 1}`,
-            label: `FY ${year}-${year + 1}`,
-            startDate: new Date(year, 3, 1).toISOString(), // April 1st
-            endDate: new Date(year + 1, 2, 31).toISOString(), // March 31st
-        });
-    }
-    return years;
-}
+// Financial years from 2000 to current year + 10 (the other pages import it from here)
+export { generateFinancialYears };
 
 const financialYears = generateFinancialYears();
 

@@ -96,3 +96,29 @@ export const financialYearIdOfRange = (startDate: string, endDate: string): stri
     ? getFinancialYearRange(start.getFullYear()).id
     : undefined
 }
+
+export interface FinancialYearOption {
+  /** e.g. "FY2026-2027" */
+  id: string
+  /** e.g. "FY 2026-2027" */
+  label: string
+  /** 1 April, local midnight (ISO string) */
+  startDate: string
+  /** The last millisecond of 31 March (ISO string): an order bought at 14:00 on 31 March is in the year */
+  endDate: string
+}
+
+/** The financial years the pickers offer: FY 2000-2001 up to ten years after `now`. */
+export const generateFinancialYears = (now: Date = new Date()): FinancialYearOption[] => {
+  const options: FinancialYearOption[] = []
+  for (let year = 2000; year <= now.getFullYear() + 10; year++) {
+    const range = getFinancialYearRange(year)
+    options.push({
+      id: range.id,
+      label: 'FY ' + year + '-' + (year + 1),
+      startDate: range.startDate,
+      endDate: range.endDate,
+    })
+  }
+  return options
+}

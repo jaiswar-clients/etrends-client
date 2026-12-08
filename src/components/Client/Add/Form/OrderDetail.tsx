@@ -41,6 +41,7 @@ import FileField from '@/components/common/FileField'
 import { useRouter } from 'next/navigation'
 import { toOptionalDate, purchasedDateError } from '@/lib/date-input'
 import { baseLicensesToAutoFill } from '@/lib/order-licenses'
+import { amountFromPercentage, orderTermsBase, percentageFromAmount } from '@/lib/payment-terms'
 
 interface OrderProps {
     title?: string
@@ -273,20 +274,14 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
     };
 
     const handlePaymentTermChange = (index: number, value: number, field: 'percentage_from_base_cost' | 'calculated_amount') => {
-        const baseCost = Number(form.getValues("base_cost")) || 0;
-        const trainingCost = Number(form.getValues("training_and_implementation_cost")) || 0;
-        const totalCost = baseCost + trainingCost;
+        const totalCost = orderTermsBase(form.getValues("base_cost"), form.getValues("training_and_implementation_cost"));
 
         if (field === 'percentage_from_base_cost') {
-            const percentage = value || 0;
-            const calculatedAmount = (totalCost * percentage) / 100;
             form.setValue(`payment_terms.${index}.percentage_from_base_cost`, value);
-            form.setValue(`payment_terms.${index}.calculated_amount`, calculatedAmount);
+            form.setValue(`payment_terms.${index}.calculated_amount`, amountFromPercentage(totalCost, value));
         } else {
-            const amount = value || 0;
-            const calculatedPercentage = ((amount / totalCost) * 100).toFixed(2);
-            form.setValue(`payment_terms.${index}.calculated_amount`, amount);
-            form.setValue(`payment_terms.${index}.percentage_from_base_cost`, parseFloat(calculatedPercentage));
+            form.setValue(`payment_terms.${index}.calculated_amount`, value || 0);
+            form.setValue(`payment_terms.${index}.percentage_from_base_cost`, percentageFromAmount(value, totalCost));
         }
     };
 
