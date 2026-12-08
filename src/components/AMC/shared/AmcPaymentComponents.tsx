@@ -45,7 +45,7 @@ export const IndividualResultsDisplay = ({ data }: IndividualResultsDisplayProps
           <CreditCard className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold text-green-600">{data.totalNewPaymentsCreated}</div>
+          <div className="text-2xl font-bold text-green-600">{data.newPaymentsCreated ?? 0}</div>
         </CardContent>
       </Card>
 
@@ -66,7 +66,7 @@ export const IndividualResultsDisplay = ({ data }: IndividualResultsDisplayProps
         </CardHeader>
         <CardContent>
           <div className="text-sm font-medium text-green-600">
-            {data.successfulAmcs > 0 ? "Success" : "No Changes Needed"}
+            {data.newPaymentsCreated > 0 ? "Success" : "No Changes Needed"}
           </div>
         </CardContent>
       </Card>
@@ -78,11 +78,15 @@ export const IndividualResultsDisplay = ({ data }: IndividualResultsDisplayProps
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">
-            {data.results?.[0]?.totalPayments || 0}
+            {data.totalPayments ?? 0}
           </div>
         </CardContent>
       </Card>
     </div>
+
+    {data.message && (
+      <p className="text-sm text-gray-600">{data.message}</p>
+    )}
 
     {data.results && data.results.length > 0 && (
       <div className="space-y-2">

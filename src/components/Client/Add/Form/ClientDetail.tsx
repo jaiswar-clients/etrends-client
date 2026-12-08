@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { SubmitHandler, useFieldArray, useForm } from "react-hook-form";
 import { Textarea } from "@/components/ui/textarea";
+import DatePicker from "@/components/ui/datepicker";
 import {
   Select,
   SelectContent,
@@ -46,7 +47,8 @@ enum AMC_FREQUENCY {
 }
 
 interface IProps {
-  handler: (data: ClientDetailsInputs) => Promise<string>;
+  // Resolves to the saved id, or undefined when the save failed.
+  handler: (data: ClientDetailsInputs) => Promise<string | undefined>;
   disable?: boolean;
   defaultValue?: IClientDataObject;
   disableAccordion?: boolean;
@@ -110,6 +112,7 @@ const ClientDetail: React.FC<IProps> = ({
       address: "",
       amc_frequency_in_months: 12,
       remark: "",
+      inactive_date: null,
     },
     ...(defaultValue && {
       values: {
@@ -130,6 +133,9 @@ const ClientDetail: React.FC<IProps> = ({
         address: defaultValue?.address || "",
         amc_frequency_in_months: defaultValue?.amc_frequency_in_months || 12,
         remark: defaultValue?.remark || "",
+        inactive_date: defaultValue?.inactive_date
+          ? new Date(defaultValue.inactive_date)
+          : null,
       },
     }),
   });
@@ -141,14 +147,17 @@ const ClientDetail: React.FC<IProps> = ({
   const onSubmit: SubmitHandler<ClientDetailsInputs> = async (data) => {
     setIsLoading(true);
     try {
-      await handler({
+      const savedId = await handler({
         ...data,
         amc_frequency_in_months: Number(data.amc_frequency_in_months),
       });
-      if (defaultValue?._id) setDisableInput(true);
+      // An existing client closes editing after any save; a new client locks
+      // only once it was created, so a failed save can be corrected and retried.
+      if (defaultValue?._id || savedId) setDisableInput(true);
       setIsLoading(false);
     } catch (error) {
       console.error("Error submitting form:", error);
+      setIsLoading(false);
     }
   };
 
@@ -466,6 +475,41 @@ const ClientDetail: React.FC<IProps> = ({
               </FormItem>
             )}
           />
+          <FormField
+            control={form.control}
+            name="inactive_date"
+            render={({ field }) => (
+              <FormItem className="w-full mb-3">
+                <FormLabel className="text-gray-500">Inactive Date</FormLabel>
+                <div className="flex items-center gap-2">
+                  <FormControl>
+                    <DatePicker
+                      date={field.value ?? undefined}
+                      onDateChange={(date) => field.onChange(date ?? null)}
+                      placeholder="Not inactive"
+                      disabled={disableInput}
+                    />
+                  </FormControl>
+                  {field.value && !disableInput && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label="Clear Inactive Date"
+                      onClick={() => field.onChange(null)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500">
+                  The date this client stopped being active. Data dated before it
+                  stays in lists, exports and reports; data on or after it is left out.
+                </p>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
           <div className="mt-6">
             <Typography variant="h4">Point of Contacts(POC)</Typography>
 
@@ -540,7 +584,7 @@ const ClientDetail: React.FC<IProps> = ({
           <div className="flex justify-end">
             <Button
               type="submit"
-              disabled={disableInput}
+              disabled={disableInput || isLoading}
               loading={{ isLoading, loader: "tailspin" }}
               className="w-full md:w-36 "
             >

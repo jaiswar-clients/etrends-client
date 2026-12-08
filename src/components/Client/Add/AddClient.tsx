@@ -1,6 +1,8 @@
 "use client"
 import Typography from '@/components/ui/Typography'
-import React from 'react'
+import React, { useState } from 'react'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
 import ClientDetail from './Form/ClientDetail'
 import { ClientDetailsInputs } from '@/types/client'
 import { useAddClientMutation } from '@/redux/api/client'
@@ -11,6 +13,8 @@ import { useToast } from '@/hooks/use-toast'
 const AddClient = () => {
     const [addClientApi] = useAddClientMutation()
     const { toast } = useToast()
+    // Set after a successful save: the page stays here, the form is locked
+    const [createdClientId, setCreatedClientId] = useState<string | null>(null)
 
     const onAddClientHandler = async (data: ClientDetailsInputs) => {
         try {
@@ -19,6 +23,7 @@ const AddClient = () => {
                 variant: "default",
                 title: "New Client Added",
             })
+            setCreatedClientId(res.data._id)
             return res.data._id
         } catch (error: any) {
             toast({
@@ -35,6 +40,17 @@ const AddClient = () => {
             <div className="mt-5">
                 <ClientDetail handler={onAddClientHandler} disableAccordion />
             </div>
+
+            {createdClientId && (
+                <div role="status" className="mt-5 flex flex-col gap-3 rounded-md border border-green-200 bg-green-50 p-4 md:flex-row md:items-center md:justify-between">
+                    <p className="text-sm text-green-800">
+                        Client created. The form is locked so it cannot be submitted twice.
+                    </p>
+                    <Button asChild>
+                        <Link href={`/clients/${createdClientId}`}>Go to client</Link>
+                    </Button>
+                </div>
+            )}
         </div>
     )
 }

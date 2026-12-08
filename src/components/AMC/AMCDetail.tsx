@@ -59,6 +59,7 @@ import { useForm } from "react-hook-form";
 import { Form, FormControl, FormField, FormItem, FormLabel } from "../ui/form";
 import { Input } from "../ui/input";
 import { Checkbox } from "../ui/checkbox";
+import { getFileUrl } from "@/lib/file-url";
 
 interface IProps {
   orderId: string;
@@ -716,8 +717,16 @@ const AmcForm: React.FC<{
                     });
                     return;
                   }
-                  await getAMCPaymentReviewApi(orderId).unwrap();
-                  setShowPaymentReview(true);
+                  try {
+                    await getAMCPaymentReviewApi(orderId).unwrap();
+                    setShowPaymentReview(true);
+                  } catch (error: any) {
+                    toast({
+                      variant: "destructive",
+                      title: "Could not prepare AMC payments",
+                      description: error?.data?.message || "Please try again",
+                    });
+                  }
                 }}
                 loading={{
                   isLoading: isGetAMCPaymentReviewLoading,
@@ -842,9 +851,9 @@ const AmcForm: React.FC<{
                   {selectedPaymentInfo.payment.purchase_order_document && (
                     <div className="flex items-center gap-2">
                       <Link
-                        href={
-                          selectedPaymentInfo.payment.purchase_order_document
-                        }
+                        href={getFileUrl(
+                          selectedPaymentInfo.payment.purchase_order_document,
+                        )}
                         target="_blank"
                       >
                         <Button variant="outline" size="sm">
@@ -857,7 +866,7 @@ const AmcForm: React.FC<{
                   {selectedPaymentInfo.payment.invoice_document && (
                     <div className="flex items-center gap-2">
                       <Link
-                        href={selectedPaymentInfo.payment.invoice_document}
+                        href={getFileUrl(selectedPaymentInfo.payment.invoice_document)}
                         target="_blank"
                       >
                         <Button variant="outline" size="sm">

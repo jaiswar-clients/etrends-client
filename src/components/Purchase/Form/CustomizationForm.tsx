@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input'
 import Typography from '@/components/ui/Typography'
 import { useGetPurchasedProductsByClientQuery } from '@/redux/api/client'
 import { CustomizationDetails, CustomizationType } from '@/types/order'
-import { ChevronsUpDown, CircleCheck, CirclePlus, CircleX, File, Pencil, Plus, X } from 'lucide-react'
+import { ChevronsUpDown, CircleCheck, CirclePlus, CircleX, Pencil, Plus, X } from 'lucide-react'
 import React, { HTMLInputTypeAttribute, useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import {
@@ -18,11 +18,10 @@ import { useFileUpload } from '@/hooks/useFileUpload'
 import DatePicker from '@/components/ui/datepicker'
 import { useToast } from '@/hooks/use-toast'
 import { ICustomizationObject, PAYMENT_STATUS_ENUM } from '@/types/order'
-import Link from 'next/link'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { AmountInput } from '@/components/ui/AmountInput'
 import { formatCurrency } from '@/lib/utils'
 import { Card, CardContent } from '@/components/ui/card'
+import FileField from '@/components/common/FileField'
 import { IProduct } from '@/types/product'
 import {
     Dialog,
@@ -199,7 +198,7 @@ export function ModulesCombobox({
 const CustomizationForm: React.FC<ICustomationProps> = ({ clientId, handler, isLoading = false, label, disable = false, defaultValue, onPurchaseOrderNumberChange, onInvoiceNumberChange, onProductChange }) => {
     const [isPercentage, setIsPercentage] = useState(true)
     const { data: productsList } = useGetPurchasedProductsByClientQuery(clientId)
-    const { uploadFile, getFileNameFromUrl, getFileUrl } = useFileUpload()
+    const { uploadFile } = useFileUpload()
     const [selectedProduct, setSelectedProduct] = useState<IProduct | null>()
     const [addNewModule, setAddNewModule] = useState<{ add: boolean, value: string, type?: "report" | "module", description: string }>({ add: false, value: '', description: '' })
 
@@ -281,36 +280,7 @@ const CustomizationForm: React.FC<ICustomationProps> = ({ clientId, handler, isL
             form.setValue("reports", (reportFields || []).filter((_, i) => i !== index))
     }
 
-    const getSignedUrl = async (file: File, name: "invoice_document" | "purchase_order_document") => {
-        const filename = await uploadFile(file);
-        form.setValue(name, filename as string)
-    }
-
     const renderFormField = (name: `modules.${number}` | keyof ICustomizationInputs, label: string | null, placeholder: string, type: HTMLInputTypeAttribute = "text") => {
-        const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-            const file = e.target.files?.[0];
-            if (file && (name === 'invoice_document' || name === 'purchase_order_document')) {
-                await getSignedUrl(file, name);
-            }
-        };
-
-        const renderFilePreview = (field: any) => {
-            return (
-                <div className="flex items-center gap-2">
-                    <Link href={getFileUrl(field.value as string)} target='_blank' passHref>
-                        <Button variant={disableInput ? 'default' : 'outline'} type='button' className={!disableInput ? 'rounded-full w-8 h-8 ml-2 absolute -top-3 -right-10' : ''}>
-                            {disableInput ? 'View' : <File className='w-1' />}
-                        </Button>
-                    </Link>
-                    {
-                        disableInput && (
-                            <span className='text-sm text-gray-500'>{getFileNameFromUrl(field.value as string)}</span>
-                        )
-                    }
-                </div>
-            )
-        };
-
         const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
             form.setValue(name, e.target.value)
             if (name === 'cost') recalculateAMCAmount()
@@ -330,32 +300,28 @@ const CustomizationForm: React.FC<ICustomationProps> = ({ clientId, handler, isL
                 render={({ field }) => (
                     <FormItem className='w-full mb-4 md:mb-0'>
                         {label && (
-                            <FormLabel className='text-gray-500 relative block w-fit'>
+                            <FormLabel className='text-gray-500 block w-fit'>
                                 {label}
-                                {(type === "file" && field.value && !disableInput) && (
-                                    <TooltipProvider>
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                {renderFilePreview(field)}
-                                            </TooltipTrigger>
-                                            <TooltipContent>{getFileNameFromUrl(field.value as string) || 'View File'}</TooltipContent>
-                                        </Tooltip>
-                                    </TooltipProvider>
-                                )}
                             </FormLabel>
                         )}
                         <FormControl>
-                            {(type === "file" && field.value && disableInput) ? (
-                                renderFilePreview(field)
+                            {type === "file" ? (
+                                <FileField
+                                    value={field.value as string}
+                                    disabled={disableInput}
+                                    onUpload={uploadFile}
+                                    onChange={field.onChange}
+                                    placeholder={placeholder}
+                                />
                             ) : (
                                 <Input
                                     type={type}
                                     {...field}
-                                    onChange={type === 'file' ? (e) => handleFileChange(e) : onChange}
-                                    value={(type === 'number' && field.value === 0) ? '' : (type === 'file' ? undefined : field.value as string)}
+                                    value={(type === 'number' && field.value === 0) ? '' : field.value as string}
                                     disabled={disableInput}
                                     className='bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none'
                                     placeholder={placeholder}
+                                    onChange={onChange}
                                 />
                             )}
                         </FormControl>

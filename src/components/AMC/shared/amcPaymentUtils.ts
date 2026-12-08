@@ -79,7 +79,7 @@ export const handleApiSuccess = (
     setShowResults(true);
     
     const message = isIndividual
-      ? TOAST_MESSAGES.success.individual(response.data.totalNewPaymentsCreated)
+      ? TOAST_MESSAGES.success.individual(response.data.newPaymentsCreated ?? 0)
       : TOAST_MESSAGES.success.bulk(response.data.totalNewPaymentsCreated, response.data.successfulAmcs);
     
     toast(message);

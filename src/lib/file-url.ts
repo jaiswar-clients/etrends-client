@@ -28,7 +28,9 @@ export function getFileUrl(value?: string | null): string {
     const markerIndex = value.indexOf(FILES_MARKER)
     if (markerIndex === -1) return value
 
-    const fileKey = value.slice(markerIndex + FILES_MARKER.length)
+    const fileKey = encodeURIComponent(
+      decodeSafe(value.slice(markerIndex + FILES_MARKER.length)),
+    )
     return apiUrl ? `${apiUrl}/files/${fileKey}` : `/v1/files/${fileKey}`
   }
 
@@ -44,4 +46,16 @@ export function getFileUrl(value?: string | null): string {
     .join('/')
 
   return apiUrl ? `${apiUrl}${relativePath}` : `/v1${relativePath}`
+}
+
+/**
+ * Name shown to users for a stored file: the part after the "<uuid>___"
+ * upload prefix, URL-decoded. Accepts a bare key or a full URL; falls back to
+ * the whole last path segment when there is no prefix.
+ */
+export function displayFileName(value?: string | null): string {
+  if (!value) return ''
+  const name = decodeSafe(value.split('/').pop() || '')
+  const parts = name.split('___')
+  return parts.length > 1 ? parts.slice(1).join('___') : name
 }

@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import Typography from '@/components/ui/Typography'
-import { CircleCheck, CircleX, File, Pencil } from 'lucide-react'
+import { CircleCheck, CircleX, Pencil } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { useGetPurchasedProductsByClientQuery } from '@/redux/api/client'
 import {
@@ -17,11 +17,11 @@ import DatePicker from '@/components/ui/datepicker'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import { toast } from '@/hooks/use-toast'
 import { ILicenceObject, PAYMENT_STATUS_ENUM } from '@/types/order'
-import Link from 'next/link'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Card, CardContent } from '@/components/ui/card'
+import FileField from '@/components/common/FileField'
 import { formatCurrency } from '@/lib/utils'
 import { AmountInput } from '@/components/ui/AmountInput'
+import { toOptionalDate } from '@/lib/date-input'
 import StandalonePaymentTerms, { IStandaloneTermInput, normalizeTermsForApi, termsFromItem, validateStandaloneTerms } from './StandalonePaymentTerms'
 
 interface ILicenseProps {
@@ -39,7 +39,7 @@ export interface ILicenseInputs {
     cost_per_license: number;
     total_license: number;
     product_id: string;
-    purchase_date: Date;
+    purchase_date?: Date;
     purchase_order_document: string;
     purchase_order_number: string;
     payment_receive_date?: Date;
@@ -58,7 +58,7 @@ export interface ILicenseInputs {
 const LicenseForm: React.FC<ILicenseProps> = ({ clientId, handler, isLoading, label, defaultValue, disable = false, onPurchaseOrderNumberChange, onProductChange }) => {
     const { data: productsList } = useGetPurchasedProductsByClientQuery(clientId)
     const [isPercentage, setIsPercentage] = useState(true)
-    const { uploadFile, getFileNameFromUrl, getFileUrl } = useFileUpload()
+    const { uploadFile } = useFileUpload()
 
     const [disableInput, setDisableInput] = useState(disable)
 
@@ -86,7 +86,7 @@ const LicenseForm: React.FC<ILicenseProps> = ({ clientId, handler, isLoading, la
             form.setValue('cost_per_license', defaultValue.rate.amount)
             form.setValue('total_license', defaultValue.total_license)
             form.setValue('product_id', defaultValue.product_id)
-            form.setValue('purchase_date', defaultValue.purchase_date ? new Date(defaultValue.purchase_date) : new Date())
+            form.setValue('purchase_date', toOptionalDate(defaultValue.purchase_date))
             form.setValue('purchase_order_document', defaultValue.purchase_order_document)
             form.setValue('purchase_order_number', defaultValue.purchase_order_number)
             form.setValue('invoice_document', defaultValue.invoice_document)
@@ -103,36 +103,7 @@ const LicenseForm: React.FC<ILicenseProps> = ({ clientId, handler, isLoading, la
         if (disable !== undefined) setDisableInput(disable)
     }, [disable])
 
-    const getSignedUrl = async (file: File, field: keyof ILicenseInputs) => {
-        const filename = await uploadFile(file);
-        form.setValue(field, filename as string)
-    }
-
     const renderFormField = (name: Exclude<keyof ILicenseInputs, 'purchase_date'>, label: string, placeholder: string, type: HTMLInputTypeAttribute = "number") => {
-        const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-            const file = e.target.files?.[0];
-            if (file) {
-                await getSignedUrl(file, name);
-            }
-        };
-
-        const renderFilePreview = (field: any) => {
-            return (
-                <div className="flex items-center gap-2">
-                    <Link href={getFileUrl(field.value as string)} target='_blank' passHref>
-                        <Button variant={disableInput ? 'default' : 'outline'} type='button' className={!disableInput ? 'rounded-full w-8 h-8 ml-2 absolute -top-3 -right-10' : ''}>
-                            {disableInput ? 'View' : <File className='w-1' />}
-                        </Button>
-                    </Link>
-                    {
-                        disableInput && (
-                            <span className='text-sm text-gray-500'>{getFileNameFromUrl(field.value as string)}</span>
-                        )
-                    }
-                </div>
-            )
-        };
-
         const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
             form.setValue(name, e.target.value)
             if (name === 'cost_per_license' || name === "total_license") recalculateAMCAmount()
@@ -145,32 +116,28 @@ const LicenseForm: React.FC<ILicenseProps> = ({ clientId, handler, isLoading, la
                 render={({ field }) => (
                     <FormItem className='w-full mb-4 md:mb-0'>
                         {label && (
-                            <FormLabel className='text-gray-500 relative w-fit block'>
+                            <FormLabel className='text-gray-500 w-fit block'>
                                 {label}
-                                {(type === "file" && field.value && !disableInput) && (
-                                    <TooltipProvider>
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                {renderFilePreview(field)}
-                                            </TooltipTrigger>
-                                            <TooltipContent>{getFileNameFromUrl(field.value as string) || 'View File'}</TooltipContent>
-                                        </Tooltip>
-                                    </TooltipProvider>
-                                )}
                             </FormLabel>
                         )}
                         <FormControl>
-                            {(type === "file" && field.value && disableInput) ? (
-                                renderFilePreview(field)
+                            {type === "file" ? (
+                                <FileField
+                                    value={field.value as string}
+                                    disabled={disableInput}
+                                    onUpload={uploadFile}
+                                    onChange={field.onChange}
+                                    placeholder={placeholder}
+                                />
                             ) : (
                                 <Input
                                     type={type}
                                     {...field}
-                                    onChange={type === 'file' ? (e) => handleFileChange(e) : onChange}
-                                    value={(type === 'number' && field.value === 0) ? '' : (type === 'file' ? undefined : field.value as string)}
+                                    value={(type === 'number' && field.value === 0) ? '' : field.value as string}
                                     disabled={disableInput}
                                     className='bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none'
                                     placeholder={placeholder}
+                                    onChange={onChange}
                                 />
                             )}
                         </FormControl>
