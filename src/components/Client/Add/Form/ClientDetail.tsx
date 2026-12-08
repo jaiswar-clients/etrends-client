@@ -146,11 +146,13 @@ const ClientDetail: React.FC<IProps> = ({
   const onSubmit: SubmitHandler<ClientDetailsInputs> = async (data) => {
     setIsLoading(true);
     try {
-      await handler({
+      const savedId = await handler({
         ...data,
         amc_frequency_in_months: Number(data.amc_frequency_in_months),
       });
-      if (defaultValue?._id) setDisableInput(true);
+      // An existing client closes editing after any save; a new client locks
+      // only once it was created, so a failed save can be corrected and retried.
+      if (defaultValue?._id || savedId) setDisableInput(true);
       setIsLoading(false);
     } catch (error) {
       console.error("Error submitting form:", error);
