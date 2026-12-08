@@ -28,7 +28,9 @@ export function getFileUrl(value?: string | null): string {
     const markerIndex = value.indexOf(FILES_MARKER)
     if (markerIndex === -1) return value
 
-    const fileKey = value.slice(markerIndex + FILES_MARKER.length)
+    const fileKey = encodeURIComponent(
+      decodeSafe(value.slice(markerIndex + FILES_MARKER.length)),
+    )
     return apiUrl ? `${apiUrl}/files/${fileKey}` : `/v1/files/${fileKey}`
   }
 
