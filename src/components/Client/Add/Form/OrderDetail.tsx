@@ -1261,7 +1261,8 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
             });
             setShowCancelConfirmation(false);
             setCancelReason("");
-            router.back();
+            // Stay on this order: the refetch shows it as Inactive with the cancellation banner
+            setDisableInput(true);
         } catch (error: any) {
             toast({
                 variant: "destructive",
