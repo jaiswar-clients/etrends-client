@@ -115,7 +115,7 @@ const LicenseForm: React.FC<ILicenseProps> = ({ clientId, handler, isLoading, la
                 render={({ field }) => (
                     <FormItem className='w-full mb-4 md:mb-0'>
                         {label && (
-                            <FormLabel className='text-gray-500 relative w-fit block'>
+                            <FormLabel className='text-gray-500 w-fit block'>
                                 {label}
                             </FormLabel>
                         )}

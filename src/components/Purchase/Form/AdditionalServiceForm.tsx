@@ -104,7 +104,7 @@ const AdditionalServiceForm: React.FC<IAdditionalServiceProps> = ({ clientId, la
                 render={({ field }) => (
                     <FormItem className='w-full mb-4 md:mb-0'>
                         {label && (
-                            <FormLabel className='text-gray-500 relative block w-fit'>
+                            <FormLabel className='text-gray-500 block w-fit'>
                                 {label}
                             </FormLabel>
                         )}

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { v4 } from 'uuid'
 import { toast } from "./use-toast"
 import { useUploadFileMutation } from '@/redux/api/app'
-import { getFileUrl } from '@/lib/file-url'
+import { getFileUrl, displayFileName } from '@/lib/file-url'
 
 interface FileUploadReturn {
     uploading: boolean
@@ -15,14 +15,7 @@ export function useFileUpload(): FileUploadReturn {
     const [uploading, setUploading] = useState(false)
     const [uploadFileApi] = useUploadFileMutation()
 
-    const getFileNameFromUrl = (url: string): string => {
-        if (!url) return ''
-        const urlParts = url.split('/')
-        const fullFileName = urlParts[urlParts.length - 1]
-        const [timestamp, ...fileNameParts] = fullFileName.split('___')
-        console.log(timestamp)
-        return fileNameParts.join('___') // Return everything after the first delimiter
-    }
+    const getFileNameFromUrl = (url: string): string => displayFileName(url)
 
     const uploadFile = async (file: File, showToast: boolean = true): Promise<string | undefined> => {
         setUploading(true)
