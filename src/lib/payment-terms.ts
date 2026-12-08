@@ -114,7 +114,8 @@ export const validateTerms = (
     }
   }
   const totalPercentage = terms.reduce((sum, term) => sum + num(term.percentage_from_base_cost), 0)
-  if (Math.abs(totalPercentage - 100) > 0.01) {
+  // Measured to 2 decimals so float noise (33.33 x 3 = 99.99 + 0.000000000000005) does not trip the check.
+  if (Math.round(Math.abs(totalPercentage - 100) * 100) / 100 > 0.01) {
     return 'Payment terms must add up to 100% (currently ' + totalPercentage.toFixed(2) + '%)'
   }
   if (baseAmount !== undefined && baseAmount > 0) {

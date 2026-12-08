@@ -92,6 +92,15 @@ test('the percentages must add up to 100 (a hundredth of a percent is tolerated)
   )
 })
 
+test('a hundredth of a percent is tolerated in both directions, measured to 2 decimals', () => {
+  const three = (p) => [term({ percentage_from_base_cost: p }), term({ percentage_from_base_cost: p, name: 'B' }), term({ percentage_from_base_cost: p, name: 'C' })]
+  assert.equal(validateTerms(three(33.33)), null) // 99.99 total
+  assert.equal(validateTerms([term({ percentage_from_base_cost: 33.33 }), term({ percentage_from_base_cost: 33.33, name: 'B' }), term({ percentage_from_base_cost: 33.35, name: 'C' })]), null) // 100.01 total
+  assert.equal(validateTerms([term({ percentage_from_base_cost: 100 })]), null)
+  assert.equal(validateTerms([term({ percentage_from_base_cost: 33.33 }), term({ percentage_from_base_cost: 33.33, name: 'B' }), term({ percentage_from_base_cost: 33.32, name: 'C' })]),
+    'Payment terms must add up to 100% (currently 99.98%)')
+})
+
 test('the amounts must add up to the total cost, within one rupee', () => {
   assert.equal(
     validateTerms([term({ calculated_amount: 400_000 }), term({ calculated_amount: 500_000 })], 1_000_000, {
