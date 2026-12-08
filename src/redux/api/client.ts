@@ -46,7 +46,7 @@ export type IClientDataObject = Omit<ClientDetailsInputs, "parent_company"> & {
 export type IClientProfitOrderDetail = Omit<IOrderObject, "products"> & {
   products: IProduct[];
 } & {
-  amc_details: IAMCObject & { amc_percentage: number };
+  amc_details: (IAMCObject & { amc_percentage: number }) | null;
   licenses: ILicenceObject[];
   customizations: ICustomizationObject[];
   additional_services: IAdditionalServiceObject[];

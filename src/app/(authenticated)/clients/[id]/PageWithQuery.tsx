@@ -265,42 +265,48 @@ export function OrderDetailModal({
               <CardTitle>AMC Details</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">
-                    Total Cost:
-                  </span>
-                  <span>{formatCurrency(data.amc_details.total_cost)}</span>
+              {data.amc_details ? (
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">
+                      Total Cost:
+                    </span>
+                    <span>{formatCurrency(data.amc_details.total_cost)}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">
+                      Amc Amount:
+                    </span>
+                    <span>{formatCurrency(data.amc_details.amount)}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">
+                      Frequency:
+                    </span>
+                    <span>{amcFrequency} months</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">
+                      Start Date:
+                    </span>
+                    <span>
+                      {data.amc_details.start_date
+                        ? formatDate(data.amc_details.start_date.toString())
+                        : "Not Provided"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">
+                      AMC Percentage:
+                    </span>
+                    <span>{data.amc_details.amc_percentage}%</span>
+                  </div>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">
-                    Amc Amount:
-                  </span>
-                  <span>{formatCurrency(data.amc_details.amount)}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">
-                    Frequency:
-                  </span>
-                  <span>{amcFrequency} months</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">
-                    Start Date:
-                  </span>
-                  <span>
-                    {data.amc_details.start_date
-                      ? formatDate(data.amc_details.start_date.toString())
-                      : "Not Provided"}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">
-                    AMC Percentage:
-                  </span>
-                  <span>{data.amc_details.amc_percentage}%</span>
-                </div>
-              </div>
+              ) : (
+                <span className="text-sm text-muted-foreground">
+                  No AMC for this order
+                </span>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -430,6 +436,7 @@ const PageWithQuery = ({ id }: { id: string }) => {
         variant: "destructive",
         title: "Error Occured while adding a client",
         description:
+          error?.data?.message ||
           error?.message ||
           `Please try again and if error still persist contact the developer`,
       });
@@ -449,6 +456,7 @@ const PageWithQuery = ({ id }: { id: string }) => {
         variant: "destructive",
         title: "Error Occured while adding a client",
         description:
+          error?.data?.message ||
           error?.message ||
           `Please try again and if error still persist contact the developer`,
       });
