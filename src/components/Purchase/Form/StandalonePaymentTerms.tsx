@@ -18,6 +18,7 @@ import {
   percentageFromAmount,
   remainingPercentage,
   termsFromItem as termsFromSavedItem,
+  totalIsHundred,
   validateTerms,
 } from "@/lib/payment-terms"
 
@@ -268,7 +269,7 @@ const StandalonePaymentTerms: React.FC<IProps> = ({ form, baseAmount, disabled, 
           <span />
         )}
         <div className="flex items-center gap-3 text-sm">
-          <span className={cn("rounded px-2 py-0.5 font-medium", Math.abs(totalPct - 100) <= 0.01 ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700")}>
+          <span className={cn("rounded px-2 py-0.5 font-medium", totalIsHundred(totalPct) ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700")}>
             {totalPct.toFixed(2)}% allocated
           </span>
           <span className="text-gray-600">

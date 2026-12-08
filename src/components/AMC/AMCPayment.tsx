@@ -152,9 +152,10 @@ const AMCPayment = ({ payment, amcId, onClose }: IProps) => {
         paymentId: payment._id,
         data: {
           ...data,
-          received_date: data.received_date || undefined,
-          invoice_date: data.invoice_date || undefined,
-          proforma_date: data.proforma_date || undefined,
+          // null clears the date on the server; undefined would be left out of the JSON and keep the old one.
+          received_date: data.received_date || null,
+          invoice_date: data.invoice_date || null,
+          proforma_date: data.proforma_date || null,
         },
       }).unwrap();
 

@@ -6,6 +6,8 @@ import assert from 'node:assert/strict'
 const {
   amountFromPercentage,
   percentageFromAmount,
+  exactPercentage,
+  totalIsHundred,
   orderTermsBase,
   remainingPercentage,
   termsFromItem,
@@ -33,6 +35,37 @@ test('an order with no cost yet never shows Infinity or NaN percent', () => {
   assert.equal(percentageFromAmount(50_000, undefined), 0)
   assert.equal(percentageFromAmount(undefined, 1_000_000), 0)
   assert.equal(amountFromPercentage(undefined, 30), 0)
+})
+
+test('exactPercentage keeps full precision so the server can recompute the AMC amount from it', () => {
+  const exact = exactPercentage(100_000, 1_450_000)
+  assert.equal(exact, (100_000 / 1_450_000) * 100)
+  assert.notEqual(exact, percentageFromAmount(100_000, 1_450_000)) // that one rounds to 6.9
+  assert.equal(percentageFromAmount(100_000, 1_450_000), 6.9)
+  // the stored percentage turns back into the same amount; the rounded one drifts by Rs 50
+  assert.ok(Math.abs(amountFromPercentage(1_450_000, exact) - 100_000) < 1e-6)
+  assert.equal(amountFromPercentage(1_450_000, percentageFromAmount(100_000, 1_450_000)), 100_050)
+  assert.equal(exactPercentage('250000', '1000000'), 25) // form inputs arrive as strings
+})
+
+test('exactPercentage is 0 without a base, never Infinity or NaN', () => {
+  assert.equal(exactPercentage(50_000, 0), 0)
+  assert.equal(exactPercentage(50_000, undefined), 0)
+  assert.equal(exactPercentage(50_000, 'abc'), 0)
+  assert.equal(exactPercentage(50_000, -10), 0)
+  assert.equal(exactPercentage('abc', 1_000_000), 0)
+  assert.equal(exactPercentage(undefined, 1_000_000), 0)
+})
+
+test('totalIsHundred: a hundredth of a percent either way still adds up to 100, measured to 2 decimals', () => {
+  assert.equal(totalIsHundred(99.99), true)
+  assert.equal(totalIsHundred(100.01), true)
+  assert.equal(totalIsHundred(99.98), false)
+  assert.equal(totalIsHundred(100.02), false)
+  assert.equal(totalIsHundred(100), true)
+  assert.equal(totalIsHundred(33.33 + 33.33 + 33.33), true) // float noise: 99.99 + 0.000000000000005
+  assert.equal(totalIsHundred(0), false)
+  assert.equal(totalIsHundred(NaN), false)
 })
 
 test('the terms of an order split the base cost plus the training and implementation cost', () => {

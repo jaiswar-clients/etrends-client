@@ -29,6 +29,23 @@ export const percentageFromAmount = (amount: unknown, base: unknown): number => 
   return parseFloat(((num(amount) / total) * 100).toFixed(2))
 }
 
+/**
+ * Percentage that `amount` is of `base`, NOT rounded. 0 when there is no base.
+ * For values the server turns back into an amount (AMC rate), where rounding to
+ * 2 decimals would shift the amount.
+ */
+export const exactPercentage = (amount: unknown, base: unknown): number => {
+  const total = num(base)
+  return total > 0 ? (num(amount) / total) * 100 : 0
+}
+
+/**
+ * True when percentages add up to 100, to within a hundredth of a percent.
+ * Measured to 2 decimals so float noise (33.33 x 3 = 99.99 + 0.000000000000005) does not trip it.
+ */
+export const totalIsHundred = (totalPct: number): boolean =>
+  Math.round(Math.abs(totalPct - 100) * 100) / 100 <= 0.01
+
 /** Base the terms of an ORDER split: base cost plus training and implementation cost. */
 export const orderTermsBase = (baseCost: unknown, trainingCost: unknown): number =>
   num(baseCost) + num(trainingCost)
@@ -114,8 +131,7 @@ export const validateTerms = (
     }
   }
   const totalPercentage = terms.reduce((sum, term) => sum + num(term.percentage_from_base_cost), 0)
-  // Measured to 2 decimals so float noise (33.33 x 3 = 99.99 + 0.000000000000005) does not trip the check.
-  if (Math.round(Math.abs(totalPercentage - 100) * 100) / 100 > 0.01) {
+  if (!totalIsHundred(totalPercentage)) {
     return 'Payment terms must add up to 100% (currently ' + totalPercentage.toFixed(2) + '%)'
   }
   if (baseAmount !== undefined && baseAmount > 0) {

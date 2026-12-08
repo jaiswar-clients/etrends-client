@@ -41,7 +41,7 @@ import FileField from '@/components/common/FileField'
 import { useRouter } from 'next/navigation'
 import { toOptionalDate, purchasedDateError } from '@/lib/date-input'
 import { baseLicensesToAutoFill } from '@/lib/order-licenses'
-import { amountFromPercentage, orderTermsBase, percentageFromAmount } from '@/lib/payment-terms'
+import { amountFromPercentage, exactPercentage, orderTermsBase, percentageFromAmount } from '@/lib/payment-terms'
 
 interface OrderProps {
     title?: string
@@ -1475,7 +1475,8 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
                                                             setIsPercentage({ ...isPercentage, amc_rate: true })
                                                         } else {
                                                             const amount = parseFloat(value.toString()) || 0;
-                                                            const calculatedPercentage = baseCost > 0 ? (amount / baseCost) * 100 : 0;
+                                                            // Not rounded: the server recomputes the AMC amount from the stored percentage.
+                                                            const calculatedPercentage = exactPercentage(amount, baseCost);
                                                             field.onChange({
                                                                 percentage: calculatedPercentage,
                                                                 amount: value
