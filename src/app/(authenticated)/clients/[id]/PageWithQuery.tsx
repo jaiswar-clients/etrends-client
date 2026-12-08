@@ -675,6 +675,11 @@ const PageWithQuery = ({ id }: { id: string }) => {
               Client ID: {data?.data.client_id}
             </p>
           )}
+          {data?.data.inactive_date && (
+            <p className="text-sm text-red-600 mt-1">
+              Inactive since {dateToHumanReadable(data.data.inactive_date)}
+            </p>
+          )}
         </div>
         <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
           <DialogTrigger asChild>

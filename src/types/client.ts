@@ -18,6 +18,8 @@ export type ClientDetailsInputs = {
   address: string;
   industry: string;
   remark?: string;
+  /** Date the client stopped being active; null / empty = still active. */
+  inactive_date?: Date | string | null;
   amc_frequency_in_months: number;
   vendor_id?: string;
   client_id?: string;

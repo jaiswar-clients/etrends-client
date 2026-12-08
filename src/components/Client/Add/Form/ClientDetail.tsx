@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { SubmitHandler, useFieldArray, useForm } from "react-hook-form";
 import { Textarea } from "@/components/ui/textarea";
+import DatePicker from "@/components/ui/datepicker";
 import {
   Select,
   SelectContent,
@@ -110,6 +111,7 @@ const ClientDetail: React.FC<IProps> = ({
       address: "",
       amc_frequency_in_months: 12,
       remark: "",
+      inactive_date: null,
     },
     ...(defaultValue && {
       values: {
@@ -130,6 +132,9 @@ const ClientDetail: React.FC<IProps> = ({
         address: defaultValue?.address || "",
         amc_frequency_in_months: defaultValue?.amc_frequency_in_months || 12,
         remark: defaultValue?.remark || "",
+        inactive_date: defaultValue?.inactive_date
+          ? new Date(defaultValue.inactive_date)
+          : null,
       },
     }),
   });
@@ -462,6 +467,41 @@ const ClientDetail: React.FC<IProps> = ({
                     rows={5}
                   />
                 </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="inactive_date"
+            render={({ field }) => (
+              <FormItem className="w-full mb-3">
+                <FormLabel className="text-gray-500">Inactive Date</FormLabel>
+                <div className="flex items-center gap-2">
+                  <FormControl>
+                    <DatePicker
+                      date={field.value ?? undefined}
+                      onDateChange={(date) => field.onChange(date ?? null)}
+                      placeholder="Not inactive"
+                      disabled={disableInput}
+                    />
+                  </FormControl>
+                  {field.value && !disableInput && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label="Clear Inactive Date"
+                      onClick={() => field.onChange(null)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500">
+                  The date this client stopped being active. Data dated before it
+                  stays in lists, exports and reports; data on or after it is left out.
+                </p>
                 <FormMessage />
               </FormItem>
             )}
