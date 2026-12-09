@@ -21,6 +21,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import FileField from '@/components/common/FileField'
 import { formatCurrency } from '@/lib/utils'
 import { AmountInput } from '@/components/ui/AmountInput'
+import { amcPercentageForDisplay, amcRateFromInput } from '@/lib/amc-rate-input'
 import { toOptionalDate } from '@/lib/date-input'
 import StandalonePaymentTerms, { IStandaloneTermInput, normalizeTermsForApi, termsFromItem, validateStandaloneTerms } from './StandalonePaymentTerms'
 
@@ -51,6 +52,8 @@ export interface ILicenseInputs {
         percentage: number;
         amount: number;
     };
+    /** Add-on AMC percentage as the server API reads it (0 = use the order's AMC rate). */
+    amc_percentage?: number;
     /** Payment terms split the license cost (replaces the single invoice / status fields). */
     payment_terms?: IStandaloneTermInput[];
 }
@@ -180,7 +183,7 @@ const LicenseForm: React.FC<ILicenseProps> = ({ clientId, handler, isLoading, la
         if (!product) {
             throw new Error('Product not found')
         }
-        handler({ ...data, payment_terms: normalizeTermsForApi(data.payment_terms || [], baseAmount) }, product.order_id)
+        handler({ ...data, amc_percentage: Number(data.amc_rate?.percentage) || 0, payment_terms: normalizeTermsForApi(data.payment_terms || [], baseAmount) }, product.order_id)
     }
 
     const selectPlaceHolder = (name: "product_id", value: string) => {
@@ -297,24 +300,17 @@ const LicenseForm: React.FC<ILicenseProps> = ({ clientId, handler, isLoading, la
                                                         placeholder='AMC Rate'
                                                         disabled={disableInput}
                                                         defaultInputValue={{
-                                                            percentage: field.value?.percentage || 0,
+                                                            percentage: amcPercentageForDisplay(field.value?.percentage),
                                                             value: field.value?.amount || 0
                                                         }}
                                                         onModeChange={(isPct) => setIsPercentage(isPct)}
                                                         onValueChange={(value: number | null) => {
-                                                            if (!value) return
-                                                            if (isPercentage) {
-                                                                const percentage = parseFloat(value.toString()) || 0
-                                                                const calculatedAmount = (totalLicenseCost * percentage) / 100
-                                                                field.onChange({ percentage, amount: calculatedAmount })
-                                                            } else {
-                                                                const amount = parseFloat(value.toString()) || 0
-                                                                const calculatedPercentage = totalLicenseCost ? ((amount / totalLicenseCost) * 100).toFixed(2) : 0
-                                                                field.onChange({ percentage: parseFloat(calculatedPercentage as string), amount })
-                                                            }
+                                                            // 0 / empty are valid (0% = use the order's rate); the percentage is stored unrounded
+                                                            field.onChange(amcRateFromInput(isPercentage ? 'percentage' : 'amount', value, totalLicenseCost))
                                                         }}
                                                     />
                                                 </FormControl>
+                                                <p className="text-xs text-muted-foreground">Leave 0 to use the order&apos;s AMC rate</p>
                                                 <FormMessage />
                                             </FormItem>
                                         )

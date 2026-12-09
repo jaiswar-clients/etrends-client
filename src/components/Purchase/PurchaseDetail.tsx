@@ -29,6 +29,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatCurrency } from "@/lib/utils";
+import { buildAmcBreakdown } from "@/lib/amc-breakdown";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -346,29 +347,9 @@ const PurchaseDetail: React.FC<IProps> = ({ id, type, clientId }) => {
         const order = orderData?.data;
         if (!order || type !== PURCHASE_TYPE.ORDER) return null;
 
-        const baseAmc = order.amc_rate?.amount || 0;
-        const basePercentage = order.amc_rate?.percentage || 0;
-
-        const customizationRows = (order.customizations || [])
-            .filter((c) => c.amc_rate && c.amc_rate.amount > 0)
-            .map((c) => ({
-                label: c.title || "Customization",
-                amount: c.amc_rate!.amount,
-                percentage: c.amc_rate!.percentage,
-            }));
-
-        const licenseRows = (order.licenses || [])
-            .filter((l) => l.amc_rate && l.amc_rate.amount > 0)
-            .map((l) => ({
-                label: "License",
-                amount: l.amc_rate!.amount,
-                percentage: l.amc_rate!.percentage,
-            }));
-
-        const totalAmc =
-            baseAmc +
-            customizationRows.reduce((sum, r) => sum + r.amount, 0) +
-            licenseRows.reduce((sum, r) => sum + r.amount, 0);
+        const { rows, totalCost, totalAmc } = buildAmcBreakdown(order);
+        // up to 2 decimals, no trailing zeros (12.5 -> "12.5%", 10 -> "10%")
+        const formatPercentage = (value: number) => `${Number(value.toFixed(2))}%`;
 
         return (
             <div className="mt-6 border rounded-lg p-4 bg-white">
@@ -377,32 +358,27 @@ const PurchaseDetail: React.FC<IProps> = ({ id, type, clientId }) => {
                     <TableHeader>
                         <TableRow>
                             <TableHead>Component</TableHead>
-                            <TableHead className="text-right">Percentage</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
+                            <TableHead className="text-right">Cost</TableHead>
+                            <TableHead className="text-right">AMC %</TableHead>
+                            <TableHead className="text-right">AMC Amount</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        <TableRow>
-                            <TableCell className="font-medium">Base AMC</TableCell>
-                            <TableCell className="text-right">{basePercentage}%</TableCell>
-                            <TableCell className="text-right">{formatCurrency(baseAmc)}</TableCell>
-                        </TableRow>
-                        {customizationRows.map((row, idx) => (
-                            <TableRow key={`customization-${idx}`}>
-                                <TableCell>{row.label}</TableCell>
-                                <TableCell className="text-right">{row.percentage}%</TableCell>
-                                <TableCell className="text-right">{formatCurrency(row.amount)}</TableCell>
-                            </TableRow>
-                        ))}
-                        {licenseRows.map((row, idx) => (
-                            <TableRow key={`license-${idx}`}>
-                                <TableCell>{row.label}</TableCell>
-                                <TableCell className="text-right">{row.percentage}%</TableCell>
+                        {rows.map((row, idx) => (
+                            <TableRow key={`${row.kind}-${idx}`}>
+                                <TableCell className={row.kind === 'order' ? "font-medium" : undefined}>
+                                    {row.kind === 'license'
+                                        ? `${row.label}: ${row.quantity ?? 0} x ${formatCurrency(row.unitCost ?? 0)}`
+                                        : row.label}
+                                </TableCell>
+                                <TableCell className="text-right">{formatCurrency(row.cost)}</TableCell>
+                                <TableCell className="text-right">{formatPercentage(row.percentage)}</TableCell>
                                 <TableCell className="text-right">{formatCurrency(row.amount)}</TableCell>
                             </TableRow>
                         ))}
                         <TableRow className="font-semibold bg-gray-50">
-                            <TableCell>Total AMC</TableCell>
+                            <TableCell>Total</TableCell>
+                            <TableCell className="text-right">{formatCurrency(totalCost)}</TableCell>
                             <TableCell className="text-right">—</TableCell>
                             <TableCell className="text-right">{formatCurrency(totalAmc)}</TableCell>
                         </TableRow>
