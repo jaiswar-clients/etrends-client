@@ -19,6 +19,7 @@ import DatePicker from '@/components/ui/datepicker'
 import { useToast } from '@/hooks/use-toast'
 import { ICustomizationObject, PAYMENT_STATUS_ENUM } from '@/types/order'
 import { AmountInput } from '@/components/ui/AmountInput'
+import { amcPercentageForDisplay, amcRateFromInput } from '@/lib/amc-rate-input'
 import { formatCurrency } from '@/lib/utils'
 import { Card, CardContent } from '@/components/ui/card'
 import FileField from '@/components/common/FileField'
@@ -605,21 +606,13 @@ const CustomizationForm: React.FC<ICustomationProps> = ({ clientId, handler, isL
                                                         placeholder='AMC Rate'
                                                         disabled={disableInput}
                                                         defaultInputValue={{
-                                                            percentage: field.value?.percentage || 0,
+                                                            percentage: amcPercentageForDisplay(field.value?.percentage),
                                                             value: field.value?.amount || 0
                                                         }}
                                                         onModeChange={(isPct) => setIsPercentage(isPct)}
                                                         onValueChange={(value: number | null) => {
-                                                            if (!value) return
-                                                            if (isPercentage) {
-                                                                const percentage = parseFloat(value.toString()) || 0
-                                                                const calculatedAmount = (cost * percentage) / 100
-                                                                field.onChange({ percentage, amount: calculatedAmount })
-                                                            } else {
-                                                                const amount = parseFloat(value.toString()) || 0
-                                                                const calculatedPercentage = cost ? ((amount / cost) * 100).toFixed(2) : 0
-                                                                field.onChange({ percentage: parseFloat(calculatedPercentage as string), amount })
-                                                            }
+                                                            // 0 / empty are valid (0% = use the order's rate); the percentage is stored unrounded
+                                                            field.onChange(amcRateFromInput(isPercentage ? 'percentage' : 'amount', value, cost))
                                                         }}
                                                     />
                                                 </FormControl>
