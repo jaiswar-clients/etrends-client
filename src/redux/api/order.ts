@@ -297,7 +297,12 @@ export const orderApi = createApi({
       {
         id: string;
         paymentId: string;
-        data: Partial<IAMCPayment>;
+        // A date sent as null is cleared on the server; one left undefined keeps its saved value.
+        data: Partial<Omit<IAMCPayment, "received_date" | "invoice_date" | "proforma_date">> & {
+          received_date?: Date | null;
+          invoice_date?: Date | null;
+          proforma_date?: Date | null;
+        };
       }
     >({
       query: ({ id, paymentId, data }) => ({

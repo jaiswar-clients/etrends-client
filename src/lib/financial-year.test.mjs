@@ -9,6 +9,7 @@ const {
   financialYearStart,
   financialYearIdOfRange,
   initialClientDateFilter,
+  generateFinancialYears,
 } = await import('./financial-year.ts')
 
 test('April to December belong to the FY that starts that year', () => {
@@ -164,4 +165,29 @@ test('finds the FY of a date range only when it is exactly one financial year', 
     undefined,
   )
   assert.equal(financialYearIdOfRange('garbage', fy.endDate), undefined)
+})
+
+test('the FY pickers offer every year from FY 2000-2001 to ten years ahead', () => {
+  const options = generateFinancialYears(new Date(2026, 11, 8))
+  assert.equal(options.length, 37) // 2000 .. 2036
+  assert.deepEqual([options[0].id, options[0].label], ['FY2000-2001', 'FY 2000-2001'])
+  assert.equal(options[options.length - 1].id, 'FY2036-2037')
+  assert.equal(options.find((o) => o.id === 'FY2026-2027').label, 'FY 2026-2027')
+})
+
+test('a picked FY covers 31 March up to its last millisecond, like the default FY of the Purchases page', () => {
+  // Past bug: the picker ended the year at 31 March 00:00, so an order bought at 14:00 that day dropped out
+  const option = generateFinancialYears().find((o) => o.id === 'FY2026-2027')
+  assert.deepEqual(option, { ...getFinancialYearRange(2026), label: 'FY 2026-2027' })
+  const end = new Date(option.endDate)
+  assert.deepEqual([end.getFullYear(), end.getMonth(), end.getDate(), end.getHours(), end.getMinutes(), end.getMilliseconds()], [2027, 2, 31, 23, 59, 999])
+  assert.ok(new Date(2027, 2, 31, 14, 0) <= end)
+  assert.ok(new Date(2027, 3, 1, 0, 0) > end)
+  assert.ok(new Date(2026, 3, 1, 0, 0) >= new Date(option.startDate))
+})
+
+test('every offered year is recognised again from its own dates', () => {
+  for (const option of generateFinancialYears()) {
+    assert.equal(financialYearIdOfRange(option.startDate, option.endDate), option.id)
+  }
 })

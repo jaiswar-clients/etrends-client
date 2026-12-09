@@ -12,6 +12,15 @@ import { useFileUpload } from "@/hooks/useFileUpload"
 import FileField from "@/components/common/FileField"
 import { cn, formatCurrency } from "@/lib/utils"
 import { formatPaymentStatus, PAYMENT_STATUS_ENUM } from "@/types/order"
+import {
+  amountFromPercentage,
+  normalizeTermsForApi as normalizeTerms,
+  percentageFromAmount,
+  remainingPercentage,
+  termsFromItem as termsFromSavedItem,
+  totalIsHundred,
+  validateTerms,
+} from "@/lib/payment-terms"
 
 /** Payment term of a standalone license / customization (same shape as order terms). */
 export interface IStandaloneTermInput {
@@ -32,81 +41,22 @@ const STATUS_DOT: Record<string, string> = {
   [PAYMENT_STATUS_ENUM.TO_BE_CREATED]: "bg-red-500",
 }
 
-const toDate = (v: unknown): Date | undefined => {
-  if (!v) return undefined
-  const d = new Date(v as string)
-  return isNaN(d.getTime()) ? undefined : d
-}
-
 /**
  * Form defaults: the item's saved terms, or (for items saved before payment
  * terms existed) one 100% term built from its single invoice / status fields.
  */
 export const termsFromItem = (
-  item: { payment_terms?: Partial<IStandaloneTermInput>[]; payment_status?: PAYMENT_STATUS_ENUM; invoice_number?: string; invoice_date?: Date | string; invoice_document?: string; payment_receive_date?: Date | string } | undefined,
+  item: Parameters<typeof termsFromSavedItem>[0],
   baseAmount: number,
-): IStandaloneTermInput[] => {
-  if (item?.payment_terms?.length) {
-    return item.payment_terms.map((t) => ({
-      name: t.name || "",
-      percentage_from_base_cost: Number(t.percentage_from_base_cost) || 0,
-      calculated_amount: Number(t.calculated_amount) || 0,
-      status: (t.status as PAYMENT_STATUS_ENUM) || PAYMENT_STATUS_ENUM.TO_BE_CREATED,
-      invoice_number: t.invoice_number || "",
-      invoice_date: toDate(t.invoice_date),
-      invoice_document: t.invoice_document || "",
-      payment_receive_date: toDate(t.payment_receive_date),
-    }))
-  }
-  return [
-    {
-      name: "Full Payment",
-      percentage_from_base_cost: 100,
-      calculated_amount: baseAmount,
-      status: item?.payment_status || PAYMENT_STATUS_ENUM.TO_BE_CREATED,
-      invoice_number: item?.invoice_number || "",
-      invoice_date: toDate(item?.invoice_date),
-      invoice_document: item?.invoice_document || "",
-      payment_receive_date: toDate(item?.payment_receive_date),
-    },
-  ]
-}
+) => termsFromSavedItem(item, baseAmount) as IStandaloneTermInput[]
 
 /** Returns an error message, or null when the terms are valid. */
-export const validateStandaloneTerms = (terms: IStandaloneTermInput[] | undefined, baseAmount?: number): string | null => {
-  if (!terms?.length) return "Add at least one payment term"
-  for (const [i, t] of terms.entries()) {
-    const pct = Number(t.percentage_from_base_cost)
-    if (!Number.isFinite(pct) || pct <= 0 || pct > 100) return `${t.name || `Term ${i + 1}`}: percentage must be more than 0 and at most 100`
-  }
-  const total = terms.reduce((s, t) => s + (Number(t.percentage_from_base_cost) || 0), 0)
-  if (Math.abs(total - 100) > 0.01) return `Payment terms must add up to 100% (currently ${total.toFixed(2)}%)`
-  if (baseAmount !== undefined && baseAmount > 0) {
-    const amountTotal = terms.reduce((s, t) => s + (Number(t.calculated_amount) || 0), 0)
-    if (Math.abs(amountTotal - baseAmount) > 1) return `Payment term amounts add up to ${formatCurrency(amountTotal)}, not the total cost ${formatCurrency(baseAmount)}`
-  }
-  for (const [i, t] of terms.entries()) {
-    const label = t.name || `Term ${i + 1}`
-    const invoiced = t.status === PAYMENT_STATUS_ENUM.INVOICE || t.status === PAYMENT_STATUS_ENUM.PAID
-    if (invoiced && (!t.invoice_number || !t.invoice_date)) return `${label}: Invoice Number and Invoice Date are required for ${formatPaymentStatus(t.status)}`
-    if (t.status === PAYMENT_STATUS_ENUM.PAID && !t.payment_receive_date) return `${label}: Payment Receive Date is required when Paid`
-  }
-  return null
-}
+export const validateStandaloneTerms = (terms: IStandaloneTermInput[] | undefined, baseAmount?: number): string | null =>
+  validateTerms(terms, baseAmount, { currency: formatCurrency, status: formatPaymentStatus })
 
 /** Clean numbers before sending to the API. */
 export const normalizeTermsForApi = (terms: IStandaloneTermInput[], baseAmount: number) =>
-  terms.map((t) => {
-    const pct = Number(t.percentage_from_base_cost) || 0
-    return {
-      ...t,
-      name: t.name || "",
-      percentage_from_base_cost: pct,
-      calculated_amount: Number(t.calculated_amount) || (baseAmount * pct) / 100,
-      invoice_number: t.invoice_number || undefined,
-      invoice_document: t.invoice_document || undefined,
-    }
-  })
+  normalizeTerms(terms, baseAmount) as IStandaloneTermInput[]
 
 interface IProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -128,7 +78,7 @@ const StandalonePaymentTerms: React.FC<IProps> = ({ form, baseAmount, disabled, 
   useEffect(() => {
     const current: IStandaloneTermInput[] = form.getValues("payment_terms") || []
     current.forEach((t, i) => {
-      const amount = (baseAmount * (Number(t.percentage_from_base_cost) || 0)) / 100
+      const amount = amountFromPercentage(baseAmount, t.percentage_from_base_cost)
       if (Math.abs((Number(t.calculated_amount) || 0) - amount) > 0.005) {
         form.setValue(`payment_terms.${i}.calculated_amount`, amount)
       }
@@ -138,21 +88,21 @@ const StandalonePaymentTerms: React.FC<IProps> = ({ form, baseAmount, disabled, 
   const setPercentage = (i: number, value: string) => {
     const pct = parseFloat(value) || 0
     form.setValue(`payment_terms.${i}.percentage_from_base_cost`, pct)
-    form.setValue(`payment_terms.${i}.calculated_amount`, (baseAmount * pct) / 100)
+    form.setValue(`payment_terms.${i}.calculated_amount`, amountFromPercentage(baseAmount, pct))
   }
 
   const setAmount = (i: number, value: string) => {
     const amount = parseFloat(value) || 0
     form.setValue(`payment_terms.${i}.calculated_amount`, amount)
-    form.setValue(`payment_terms.${i}.percentage_from_base_cost`, baseAmount ? parseFloat(((amount / baseAmount) * 100).toFixed(2)) : 0)
+    form.setValue(`payment_terms.${i}.percentage_from_base_cost`, percentageFromAmount(amount, baseAmount))
   }
 
   const addTerm = () => {
-    const remaining = Math.max(0, 100 - totalPct)
+    const remaining = remainingPercentage(terms)
     append({
       name: `Term ${fields.length + 1}`,
       percentage_from_base_cost: remaining,
-      calculated_amount: (baseAmount * remaining) / 100,
+      calculated_amount: amountFromPercentage(baseAmount, remaining),
       status: PAYMENT_STATUS_ENUM.TO_BE_CREATED,
       invoice_number: "",
       invoice_document: "",
@@ -319,7 +269,7 @@ const StandalonePaymentTerms: React.FC<IProps> = ({ form, baseAmount, disabled, 
           <span />
         )}
         <div className="flex items-center gap-3 text-sm">
-          <span className={cn("rounded px-2 py-0.5 font-medium", Math.abs(totalPct - 100) <= 0.01 ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700")}>
+          <span className={cn("rounded px-2 py-0.5 font-medium", totalIsHundred(totalPct) ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700")}>
             {totalPct.toFixed(2)}% allocated
           </span>
           <span className="text-gray-600">

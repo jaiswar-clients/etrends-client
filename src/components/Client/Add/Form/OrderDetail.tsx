@@ -41,6 +41,7 @@ import FileField from '@/components/common/FileField'
 import { useRouter } from 'next/navigation'
 import { toOptionalDate, purchasedDateError } from '@/lib/date-input'
 import { baseLicensesToAutoFill } from '@/lib/order-licenses'
+import { amountFromPercentage, exactPercentage, orderTermsBase, percentageFromAmount } from '@/lib/payment-terms'
 
 interface OrderProps {
     title?: string
@@ -273,20 +274,14 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
     };
 
     const handlePaymentTermChange = (index: number, value: number, field: 'percentage_from_base_cost' | 'calculated_amount') => {
-        const baseCost = Number(form.getValues("base_cost")) || 0;
-        const trainingCost = Number(form.getValues("training_and_implementation_cost")) || 0;
-        const totalCost = baseCost + trainingCost;
+        const totalCost = orderTermsBase(form.getValues("base_cost"), form.getValues("training_and_implementation_cost"));
 
         if (field === 'percentage_from_base_cost') {
-            const percentage = value || 0;
-            const calculatedAmount = (totalCost * percentage) / 100;
             form.setValue(`payment_terms.${index}.percentage_from_base_cost`, value);
-            form.setValue(`payment_terms.${index}.calculated_amount`, calculatedAmount);
+            form.setValue(`payment_terms.${index}.calculated_amount`, amountFromPercentage(totalCost, value));
         } else {
-            const amount = value || 0;
-            const calculatedPercentage = ((amount / totalCost) * 100).toFixed(2);
-            form.setValue(`payment_terms.${index}.calculated_amount`, amount);
-            form.setValue(`payment_terms.${index}.percentage_from_base_cost`, parseFloat(calculatedPercentage));
+            form.setValue(`payment_terms.${index}.calculated_amount`, value || 0);
+            form.setValue(`payment_terms.${index}.percentage_from_base_cost`, percentageFromAmount(value, totalCost));
         }
     };
 
@@ -404,13 +399,12 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
                 base_cost_seperation: () => {
                     const [, index, term] = fieldName.split('.');
                     if (term === 'percentage') {
-                        const calculatedAmount = (value * Number(form.getValues(`base_cost`))) / 100;
+                        const calculatedAmount = amountFromPercentage(form.getValues(`base_cost`), value);
                         form.setValue(`base_cost_seperation.${parseInt(index)}.amount`, calculatedAmount);
                         field.onChange(e);
                     } else {
-                        const baseCostValue = Number(form.getValues(`base_cost`)) || 1;
-                        const percentage = ((value / baseCostValue) * 100).toFixed(2);
-                        form.setValue(`base_cost_seperation.${parseInt(index)}.percentage`, Number(percentage));
+                        const percentage = percentageFromAmount(value, form.getValues(`base_cost`));
+                        form.setValue(`base_cost_seperation.${parseInt(index)}.percentage`, percentage);
                         field.onChange(e);
                     }
                 },
@@ -1472,7 +1466,7 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
                                                         const baseCost = form.getValues("base_cost");
                                                         if (isPercentage.amc_rate) {
                                                             const percentage = parseFloat(value.toString()) || 0;
-                                                            const calculatedAmount = (baseCost * percentage) / 100;
+                                                            const calculatedAmount = amountFromPercentage(baseCost, percentage);
                                                             field.onChange({
 
                                                                 percentage: percentage,
@@ -1481,7 +1475,8 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
                                                             setIsPercentage({ ...isPercentage, amc_rate: true })
                                                         } else {
                                                             const amount = parseFloat(value.toString()) || 0;
-                                                            const calculatedPercentage = (amount / baseCost) * 100;
+                                                            // Not rounded: the server recomputes the AMC amount from the stored percentage.
+                                                            const calculatedPercentage = exactPercentage(amount, baseCost);
                                                             field.onChange({
                                                                 percentage: calculatedPercentage,
                                                                 amount: value
