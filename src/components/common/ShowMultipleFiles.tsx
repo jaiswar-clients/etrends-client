@@ -45,7 +45,7 @@ export default function ShowMultipleFilesModal({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => window.open(getFileUrl(file), '_blank')}
+                onClick={() => window.location.assign(getFileUrl(file))}
                 className="flex items-center gap-2"
               >
                 <Eye className="h-4 w-4" />

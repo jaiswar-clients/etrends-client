@@ -1311,7 +1311,7 @@ const OrderDetail: React.FC<OrderProps> = ({ title, handler, defaultValue, updat
 
     const actionButtons = defaultValue?._id && (
         <div className="sticky top-0 z-40 mb-2 flex justify-end gap-3 bg-white/95 backdrop-blur-sm border-b p-2 -mx-4 -mt-4">
-            <Link href={`/amc/${defaultValue?._id}`} passHref target="_blank">
+            <Link href={`/amc/${defaultValue?._id}`} passHref>
                 <Button type='button' variant='default' className='w-36 justify-between'>
                     <Wrench />
                     <span>Show AMC</span>

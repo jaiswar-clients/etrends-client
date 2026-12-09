@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   useReactTable,
   getCoreRowModel,
@@ -54,6 +55,7 @@ const ExternalReminderList: React.FC<IProps> = ({ data }) => {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [detailsModal, setDetailsModal] = useState({ show: false, id: "" });
+  const router = useRouter();
 
   const tableData = useMemo(() => {
     return data.map((d) => ({
@@ -187,9 +189,8 @@ const ExternalReminderList: React.FC<IProps> = ({ data }) => {
                       onClick={(e) => {
                         e.stopPropagation();
                         if (row.original.orderId) {
-                          window.open(
-                            `/orders/${row.original.orderId}`,
-                            "_blank",
+                          router.push(
+                            `/purchases/${row.original.orderId}?type=order`,
                           );
                         }
                       }}

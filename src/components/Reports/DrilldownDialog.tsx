@@ -327,11 +327,9 @@ const DrilldownBody = ({ request, fiscalYear, filter, orderTypes }: Omit<Drilldo
                   <tr
                     key={idx}
                     className={cn("hover:bg-slate-50", href && "cursor-pointer")}
-                    onClick={(e) => {
+                    onClick={() => {
                       if (!href) return;
-                      // Ctrl / Cmd click opens a new tab, plain click navigates here
-                      if (e.metaKey || e.ctrlKey) window.open(href, "_blank");
-                      else router.push(href);
+                      router.push(href);
                     }}
                     title={href ? "Open details" : undefined}
                   >

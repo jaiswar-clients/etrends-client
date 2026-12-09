@@ -85,7 +85,7 @@ export default function AgreementExpiryDetails({
                     <div className="space-y-2">
                         <h3 className="text-sm font-medium text-muted-foreground">Agreement Document</h3>
                         {document ? (
-                            <Link passHref href={getFileUrl(document)} target="_blank" rel="noopener noreferrer">
+                            <Link passHref href={getFileUrl(document)}>
                                 <Button>View</Button>
                             </Link>
                         ) : (
@@ -137,12 +137,12 @@ export default function AgreementExpiryDetails({
                 </div>
 
                 <div className="flex justify-end gap-6">
-                    <Link href={orderLink} target="_blank" rel="noopener noreferrer" passHref>
+                    <Link href={orderLink} passHref>
                         <Button >
                             View Order Details
                         </Button>
                     </Link>
-                    <Link href={clientId} target="_blank" rel="noopener noreferrer" passHref>
+                    <Link href={clientId} passHref>
                         <Button >
                             View Client Detail
                         </Button>

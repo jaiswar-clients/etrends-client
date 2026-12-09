@@ -61,7 +61,7 @@ const FileField = React.forwardRef<HTMLElement, FileFieldProps>(function FileFie
   const name = displayFileName(value);
   return (
     <div ref={ref as React.Ref<HTMLDivElement>} className="flex flex-wrap items-center gap-2 min-w-0" {...rest}>
-      <Link href={getFileUrl(value)} target="_blank" passHref>
+      <Link href={getFileUrl(value)} passHref>
         <Button type="button" variant={disabled ? "default" : "outline"} size="sm" className="gap-1">
           <FileIcon className="h-3.5 w-3.5" /> View
         </Button>

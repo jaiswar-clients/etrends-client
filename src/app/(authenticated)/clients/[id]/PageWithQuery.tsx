@@ -635,7 +635,6 @@ const PageWithQuery = ({ id }: { id: string }) => {
                   <Link
                     href={`/purchases/${(order as any).id}?type=order&client=${id}`}
                     passHref
-                    target="_blank"
                   >
                     <Button variant="ghost" size="icon" className="eye-button">
                       <Eye className="h-4 w-4" />

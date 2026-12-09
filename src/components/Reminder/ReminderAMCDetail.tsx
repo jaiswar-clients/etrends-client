@@ -167,12 +167,12 @@ export default function ReminderAMCDetail({
                             </div>
 
                             <div className="flex justify-end gap-6">
-                                <Link href={amcLink} target="_blank" rel="noopener noreferrer" passHref>
+                                <Link href={amcLink} passHref>
                                     <Button >
                                         View AMC Details
                                     </Button>
                                 </Link>
-                                <Link href={clientId} target="_blank" rel="noopener noreferrer" passHref>
+                                <Link href={clientId} passHref>
                                     <Button >
                                         View Client Detail
                                     </Button>

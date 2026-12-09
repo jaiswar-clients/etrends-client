@@ -854,7 +854,6 @@ const AmcForm: React.FC<{
                         href={getFileUrl(
                           selectedPaymentInfo.payment.purchase_order_document,
                         )}
-                        target="_blank"
                       >
                         <Button variant="outline" size="sm">
                           <File className="w-4 h-4 mr-2" />
@@ -867,7 +866,6 @@ const AmcForm: React.FC<{
                     <div className="flex items-center gap-2">
                       <Link
                         href={getFileUrl(selectedPaymentInfo.payment.invoice_document)}
-                        target="_blank"
                       >
                         <Button variant="outline" size="sm">
                           <File className="w-4 h-4 mr-2" />
