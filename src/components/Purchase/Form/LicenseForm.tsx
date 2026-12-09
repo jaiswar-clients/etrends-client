@@ -51,6 +51,8 @@ export interface ILicenseInputs {
         percentage: number;
         amount: number;
     };
+    /** Add-on AMC percentage as the server API reads it (0 = use the order's AMC rate). */
+    amc_percentage?: number;
     /** Payment terms split the license cost (replaces the single invoice / status fields). */
     payment_terms?: IStandaloneTermInput[];
 }
@@ -180,7 +182,7 @@ const LicenseForm: React.FC<ILicenseProps> = ({ clientId, handler, isLoading, la
         if (!product) {
             throw new Error('Product not found')
         }
-        handler({ ...data, payment_terms: normalizeTermsForApi(data.payment_terms || [], baseAmount) }, product.order_id)
+        handler({ ...data, amc_percentage: Number(data.amc_rate?.percentage) || 0, payment_terms: normalizeTermsForApi(data.payment_terms || [], baseAmount) }, product.order_id)
     }
 
     const selectPlaceHolder = (name: "product_id", value: string) => {
@@ -315,6 +317,7 @@ const LicenseForm: React.FC<ILicenseProps> = ({ clientId, handler, isLoading, la
                                                         }}
                                                     />
                                                 </FormControl>
+                                                <p className="text-xs text-muted-foreground">Leave 0 to use the order&apos;s AMC rate</p>
                                                 <FormMessage />
                                             </FormItem>
                                         )

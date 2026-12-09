@@ -55,6 +55,8 @@ export interface IAdditionalServiceInputs {
         percentage: number;
         amount: number;
     };
+    /** Add-on AMC percentage as the server API reads it (0 = use the order's AMC rate). */
+    amc_percentage?: number;
 }
 
 const AdditionalServiceForm: React.FC<IAdditionalServiceProps> = ({ clientId, label, handler, isLoading, defaultValue, disable, onPurchaseOrderNumberChange, onInvoiceNumberChange, onProductChange }) => {
@@ -172,7 +174,7 @@ const AdditionalServiceForm: React.FC<IAdditionalServiceProps> = ({ clientId, la
         if (!product) {
             throw new Error('Product not found')
         }
-        await handler(data, product.order_id)
+        await handler({ ...data, amc_percentage: Number(data.amc_rate?.percentage) || 0 }, product.order_id)
     }
 
     const selectPlaceHolder = (name: "product_id" | "type", value: string) => {
@@ -302,6 +304,7 @@ const AdditionalServiceForm: React.FC<IAdditionalServiceProps> = ({ clientId, la
                                                         }}
                                                     />
                                                 </FormControl>
+                                                <p className="text-xs text-muted-foreground">Leave 0 to use the order&apos;s AMC rate</p>
                                                 <FormMessage />
                                             </FormItem>
                                         )
